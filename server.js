@@ -577,7 +577,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <canvas id="mosaic-canvas"></canvas>
 </div>
 <div id="mosaic-controls">
-<div class="mosaic-mode-row"><button type="button" class="mosaic-mode-btn active" id="mosaic-mode-mosaic" onclick="setMosaicEffect('mosaic')">モザイク</button><button type="button" class="mosaic-mode-btn" id="mosaic-mode-blur" onclick="setMosaicEffect('blur')">ぼかし</button></div>
+<div class="mosaic-mode-row"><button type="button" class="mosaic-mode-btn active" id="mosaic-mode-mosaic" onclick="setMosaicEffect('mosaic')">モザイク</button><button type="button" class="mosaic-mode-btn" id="mosaic-mode-blur" onclick="setMosaicEffect('blur')">ガウスぼかし</button></div>
 <div class="mosaic-strength-row"><span>丸の強さ</span><input type="range" id="mosaic-strength-circle" min="0" max="19" step="1" value="11"></div>
 <div class="mosaic-strength-row"><span>四角の強さ</span><input type="range" id="mosaic-strength-rect" min="0" max="19" step="1" value="11"></div>
 <div class="mosaic-add-row">
@@ -630,7 +630,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <span class="room-name" id="header-room-name">SimpleChatee</span>
 <button type="button" class="header-copy-btn" id="header-copy-btn" onclick="copyRoomLink()" style="display:none;">🔗コピー</button>
 <button type="button" class="img-help-btn" id="img-help-btn" onclick="openImageHelp()">画像投稿の使い方</button>
-<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.45</span>
+<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.46</span>
 </div>
 <div class="header-members" id="header-room-id-container" style="display:none;">
 <div class="member-block">
@@ -2083,32 +2083,78 @@ const el = document.getElementById(shape === 'rect'? 'mosaic-strength-rect': 'mo
 const idx = el? (parseInt(el.value, 10) || 0): 0;
 return MOSAIC_BLOCK_STEPS[Math.max(0, Math.min(MOSAIC_BLOCK_STEPS.length - 1, idx))];
 }
+/* Ver.2.3.46: ガウスぼかし本体。分離型 (横→縦) のボックスブラーを3回重ねると
+   ガウス分布に近似する (StackBlur系と同じ発想)。外部ライブラリ・ctx.filter 非依存。
+   半径 r のボックスを3回かけた等価シグマは sqrt(r*(r+1)) ≒ r なので、
+   強さステップ値をそのまま半径として使える。端は画素を複写して処理する。
+   アルファは元の値を保持する (写真用途で色にじみを出さないため) */
+function gaussBoxBlurPass(src, dst, w, h, r, horizontal) {
+const div = r * 2 + 1;
+const len = horizontal? w: h;
+const lines = horizontal? h: w;
+for (let line = 0; line < lines; line++) {
+let sr = 0, sg = 0, sb = 0;
+for (let i = -r; i <= r; i++) {
+const idx = Math.max(0, Math.min(len - 1, i));
+const p = (horizontal? (line * w + idx): (idx * w + line)) * 4;
+sr += src[p]; sg += src[p + 1]; sb += src[p + 2];
+}
+for (let pos = 0; pos < len; pos++) {
+const p = (horizontal? (line * w + pos): (pos * w + line)) * 4;
+dst[p] = sr / div; dst[p + 1] = sg / div; dst[p + 2] = sb / div; dst[p + 3] = src[p + 3];
+const outIdx = Math.max(0, Math.min(len - 1, pos - r));
+const inIdx = Math.max(0, Math.min(len - 1, pos + r + 1));
+const po = (horizontal? (line * w + outIdx): (outIdx * w + line)) * 4;
+const pi = (horizontal? (line * w + inIdx): (inIdx * w + line)) * 4;
+sr += src[pi] - src[po]; sg += src[pi + 1] - src[po + 1]; sb += src[pi + 2] - src[po + 2];
+}
+}
+}
+function gaussBlurImageData(imgData, radius) {
+const w = imgData.width, h = imgData.height;
+const r = Math.round(radius);
+if (!w || !h || r < 1) return;
+/* 中間バッファは float にし、8bit 丸めを最後の1回だけにする
+   (パスごとに丸めると滑らかなグラデーションに段差が出るため) */
+let src = new Float32Array(imgData.data);
+let dst = new Float32Array(src.length);
+for (let i = 0; i < 3; i++) {
+gaussBoxBlurPass(src, dst, w, h, r, true);
+gaussBoxBlurPass(dst, src, w, h, r, false);
+}
+imgData.data.set(src);
+}
 function applyMosaicRegion(ctx, region, block) {
 let x, y, w, h;
 if (region.shape === 'circle') { x = region.cx - region.r; y = region.cy - region.r; w = region.r * 2; h = region.r * 2; }
 else { x = region.x; y = region.y; w = region.w; h = region.h; }
 if (mosaicEffect === 'blur') {
-/* Ver.2.3.33: ぼかしは滑らかな縮小を2段かけてから戻す (ctx.filter非依存で全端末対応) */
-const tw = Math.max(1, Math.round(w / block));
-const th = Math.max(1, Math.round(h / block));
-const mid = document.createElement('canvas');
-mid.width = Math.max(tw, Math.round(w / 2)); mid.height = Math.max(th, Math.round(h / 2));
-const mctx = mid.getContext('2d');
-mctx.imageSmoothingEnabled = true; mctx.imageSmoothingQuality = 'high';
-mctx.drawImage(mosaicBase, x, y, w, h, 0, 0, mid.width, mid.height);
-const tiny = document.createElement('canvas');
-tiny.width = tw; tiny.height = th;
-const tctx = tiny.getContext('2d');
-tctx.imageSmoothingEnabled = true; tctx.imageSmoothingQuality = 'high';
-tctx.drawImage(mid, 0, 0, tw, th);
+/* Ver.2.3.46: 本物のガウスぼかし。ctx.filter は iOS Safari で使えないため、
+   分離型ボックスブラーを3回重ねるガウス近似を自前実装 (gaussBlurImageData)。
+   強さステップ値はそのままガウス半径 (px) として読み替える。
+   リージョンのバウンディングボックス＋半径分だけ広げて処理し、
+   境界でも外側の画素がにじむ本物のぼかしにする (描画は従来通りクリップ内のみ) */
+const radius = block;
+const cw = mosaicBase.width, ch = mosaicBase.height;
+const bx = Math.max(0, Math.floor(x - radius));
+const by = Math.max(0, Math.floor(y - radius));
+const bx2 = Math.min(cw, Math.ceil(x + w + radius));
+const by2 = Math.min(ch, Math.ceil(y + h + radius));
+const bw = bx2 - bx, bh = by2 - by;
+if (bw > 0 && bh > 0) {
+const imgData = mosaicBase.getContext('2d').getImageData(bx, by, bw, bh);
+gaussBlurImageData(imgData, radius);
+const tmp = document.createElement('canvas');
+tmp.width = bw; tmp.height = bh;
+tmp.getContext('2d').putImageData(imgData, 0, 0);
 ctx.save();
 ctx.beginPath();
 if (region.shape === 'circle') ctx.arc(region.cx, region.cy, region.r, 0, Math.PI * 2);
 else ctx.rect(region.x, region.y, region.w, region.h);
 ctx.clip();
-ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-ctx.drawImage(tiny, 0, 0, tw, th, x, y, w, h);
+ctx.drawImage(tmp, bx, by);
 ctx.restore();
+}
 return;
 }
 const sw = Math.max(1, Math.round(w / block));
