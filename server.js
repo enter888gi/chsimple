@@ -5,7 +5,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const nodeCrypto = require('crypto');
- 
+
 const app = Express();
 app.use(Express.json({ limit: '100kb' }));
 const server = http.createServer(app);
@@ -630,7 +630,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <span class="room-name" id="header-room-name">SimpleChatee</span>
 <button type="button" class="header-copy-btn" id="header-copy-btn" onclick="copyRoomLink()" style="display:none;">🔗コピー</button>
 <button type="button" class="img-help-btn" id="img-help-btn" onclick="openImageHelp()">画像投稿の使い方</button>
-<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.46</span>
+<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.47</span>
 </div>
 <div class="header-members" id="header-room-id-container" style="display:none;">
 <div class="member-block">
@@ -1254,33 +1254,31 @@ pendingResetMine = false;
 showSoftToast('サーバーがリセットされました');
 goHome(true);
 });
-/* Ver.2.3.45: ピークモード。投稿後 10秒/30秒/1分/以降1分毎 の各タイミングで
-   3秒間だけ丸モザイクが外れる (四角は外れない)。実効表示は手動切替と OR で決まる */
-function peekRevealActive(meta) {
-if (!meta || !meta.peekMode || meta.expired) return false;
-const e = (Date.now() - (meta.postedAt || Date.now())) / 1000;
-if (e < 0 || e >= 3600) return false;
-if (e >= 10 && e < 13) return true;
-if (e >= 30 && e < 33) return true;
-if (e >= 60 && (e % 60) < 3) return true;
-return false;
+/* Ver.2.3.47: Shift再投稿 (autoReveal) は投稿10秒後に元画像へ切り替わる */
+function repostRevealActive(meta) {
+if (!meta || !meta.autoReveal || meta.expired) return false;
+return (Date.now() - (meta.postedAt || Date.now())) >= 10000;
 }
-function mosaicEffectivelyOff(meta) { return !!(meta.mosaicOff || peekRevealActive(meta)); }
+function mosaicDisplaySrc(meta) {
+if (repostRevealActive(meta)) return meta.image;
+if (meta.mosaicOff) return meta.mosaicRect || meta.image;
+return meta.thumbMid || meta.mosaic || meta.image;
+}
 function applyMosaicDisplay(msgId) {
 const meta = messageMeta[msgId];
 if (!meta || meta.expired) return;
-meta._dispOff = mosaicEffectivelyOff(meta);
+meta._dispSrc = mosaicDisplaySrc(meta);
 const imgEl = document.getElementById('img-' + msgId);
-if (imgEl) imgEl.src = meta._dispOff? (meta.mosaicRect || meta.image): (meta.thumbMid || meta.mosaic || meta.image);
+if (imgEl) imgEl.src = meta._dispSrc;
 }
 setInterval(function() {
 let changed = false;
 Object.keys(messageMeta).forEach(function(id) {
 const meta = messageMeta[id];
-if (!meta || !meta.peekMode || meta.expired) return;
-const eff = mosaicEffectivelyOff(meta);
-if (meta._dispOff === undefined) { meta._dispOff = eff; return; }
-if (eff !== meta._dispOff) { applyMosaicDisplay(id); changed = true; }
+if (!meta || !meta.autoReveal || meta.expired) return;
+const src = mosaicDisplaySrc(meta);
+if (meta._dispSrc === undefined) { meta._dispSrc = src; return; }
+if (src !== meta._dispSrc) { applyMosaicDisplay(id); changed = true; }
 });
 if (changed) scheduleStripUpdate();
 }, 500);
@@ -2305,8 +2303,8 @@ return out;
 }
 async function confirmMosaicPost(event) {
 if (!mosaicFile || !currentKey) return;
-/* Ver.2.3.45: Shift+投稿でピークモード (PC限定) */
-const peek = !!(event && event.shiftKey);
+/* Ver.2.3.47: Ctrl/Shift+投稿で30秒後に再投稿 (両方押しはShift優先・ユーザーの決定) */
+const repostMode = (event && event.shiftKey)? 'shift': ((event && event.ctrlKey)? 'ctrl': null);
 const file = mosaicFile;
 stopTyping();
 noteActivity();
@@ -2319,7 +2317,7 @@ const rectCanvas = (hasCircles && hasRects)? buildMosaicVariantCanvas('rect'): n
 let thumbBase64 = null;
 try { thumbBase64 = mosaicCanvasThumbDataUrl(allCanvas); } catch (e) {}
 closeMosaicEditor();
-if (displaySeconds === 0 && !peek) {
+if (displaySeconds === 0) {
 socket.emit('send_message', { msgId: Math.random().toString(36).substring(2, 10), roomId: currentRoomId, text: '', image: null, thumbMid: null, thumb: thumbBase64, displaySeconds: 0 });
 return;
 }
@@ -2345,7 +2343,7 @@ const midBlob = await canvasToJpegBlob(mc, 0.7);
 if (midBlob) thumbMidUrl = await uploadImageBlob(midBlob, 'thumb.jpg');
 }
 } catch (e) {}
-socket.emit('send_message', { msgId: Math.random().toString(36).substring(2, 10), roomId: currentRoomId, text: '', image: imageUrl, thumbMid: thumbMidUrl, thumb: thumbBase64, mosaic: mosaicUrl, mosaicRect: mosaicRectUrl, mosaicCircles: hasCircles, displaySeconds: displaySeconds, peek: peek });
+socket.emit('send_message', { msgId: Math.random().toString(36).substring(2, 10), roomId: currentRoomId, text: '', image: imageUrl, thumbMid: thumbMidUrl, thumb: thumbBase64, mosaic: mosaicUrl, mosaicRect: mosaicRectUrl, mosaicCircles: hasCircles, displaySeconds: displaySeconds, repost: repostMode });
 } catch (e) { showSoftToast('画像のアップロードに失敗しました'); }
 }
 function onFileSelected(input) {
@@ -2454,7 +2452,7 @@ delete imageExpireObservers[msgId];
 }
 }
 function handleExpiredThumbClick(event, msgId) {
-if (!(event.ctrlKey && event.shiftKey)) return;
+if (!event.altKey) return;
 event.preventDefault();
 event.stopPropagation();
 restoreImage(msgId);
@@ -2600,7 +2598,8 @@ return 5;
 function stripSrcFor(meta) {
 if (!meta) return null;
 if (meta.thumbOnly || meta.expired) return meta.thumb || null;
-if (meta.mosaic && mosaicEffectivelyOff(meta)) return meta.mosaicRect || meta.image || meta.thumb || null;
+if (meta.mosaic && repostRevealActive(meta)) return meta.image || meta.thumb || null;
+if (meta.mosaic && meta.mosaicOff) return meta.mosaicRect || meta.image || meta.thumb || null;
 return meta.thumbMid || meta.mosaic || meta.image || meta.thumb || null;
 }
 function makeStripItem(msgId, src) {
@@ -2693,7 +2692,7 @@ const displaySec = (typeof msg.displaySeconds === 'number')? msg.displaySeconds:
 const originalDisplaySec = (typeof msg.originalDisplaySeconds === 'number')? msg.originalDisplaySeconds: displaySec;
 const postedAt = msg.postedAt || Date.now();
 if (msg.image || msg.thumb) {
-messageMeta[msg.id] = { image: msg.image || null, thumbMid: msg.thumbMid || null, thumb: msg.thumb || null, mosaic: msg.mosaic || null, mosaicRect: msg.mosaicRect || null, mosaicCircles: !!msg.mosaicCircles, mosaicOff: !!msg.mosaicOff, peekMode: !!msg.peekMode, displaySeconds: displaySec, postedAt: postedAt, senderSessionId: msg.sessionId || null, originalDisplaySeconds: originalDisplaySec, thumbOnly: displaySec === 0 ||!msg.image, expired: false};
+messageMeta[msg.id] = { image: msg.image || null, thumbMid: msg.thumbMid || null, thumb: msg.thumb || null, mosaic: msg.mosaic || null, mosaicRect: msg.mosaicRect || null, mosaicCircles: !!msg.mosaicCircles, mosaicOff: !!msg.mosaicOff, autoReveal: !!msg.autoReveal, displaySeconds: displaySec, postedAt: postedAt, senderSessionId: msg.sessionId || null, originalDisplaySeconds: originalDisplaySec, thumbOnly: displaySec === 0 ||!msg.image, expired: false};
 }
 let html = '';
 const date = new Date(postedAt);
@@ -2707,9 +2706,9 @@ html += '<span class="img-wrap"><img src="' + msg.thumb + '" class="chat-img-pos
 html += '<div class="poster-only-note">粗サムネのみ表示</div>';
 } else if (msg.image) {
 /* Ver.2.3.3: インラインは中サムネ (無ければ原画)。原画はタップ時の viewer だけが読む */
-html += '<span class="img-wrap"><img src="' + ((msg.mosaic && (msg.mosaicOff || peekRevealActive(messageMeta[msg.id])))? (msg.mosaicRect || msg.image): (msg.thumbMid || msg.mosaic || msg.image)) + '" class="chat-img" id="img-' + msg.id + '" oncontextmenu="return false;">' + ((originalDisplaySec > 0 || msg.peekMode)? '<span class="img-badge">⏱ ' + formatSecondsLabel(originalDisplaySec) + '表示</span>': '') + (displaySec > 0? '<span class="img-remain"><span class="img-remain-fill" id="remain-' + msg.id + '"></span></span>': '') + '</span>';
+html += '<span class="img-wrap"><img src="' + (mosaicDisplaySrc(messageMeta[msg.id])) + '" class="chat-img" id="img-' + msg.id + '" oncontextmenu="return false;">' + ((originalDisplaySec > 0)? '<span class="img-badge">⏱ ' + formatSecondsLabel(originalDisplaySec) + '表示</span>': '') + (displaySec > 0? '<span class="img-remain"><span class="img-remain-fill" id="remain-' + msg.id + '"></span></span>': '') + '</span>';
 } else if (msg.thumb) {
-html += '<span class="img-wrap"><img src="' + msg.thumb + '" class="chat-img-poster-thumb" style="cursor:default;" oncontextmenu="return false;">' + ((originalDisplaySec > 0 || msg.peekMode)? '<span class="img-badge">⏱ ' + formatSecondsLabel(originalDisplaySec) + '表示</span>': '') + '</span>';
+html += '<span class="img-wrap"><img src="' + msg.thumb + '" class="chat-img-poster-thumb" style="cursor:default;" oncontextmenu="return false;">' + ((originalDisplaySec > 0)? '<span class="img-badge">⏱ ' + formatSecondsLabel(originalDisplaySec) + '表示</span>': '') + '</span>';
 html += '<div class="poster-only-note">粗サムネのみ表示</div>';
 }
 
@@ -2721,9 +2720,9 @@ scrollMessageFully(div);
 if (msg.image) {
 const imgEl = document.getElementById('img-' + msg.id);
 if (imgEl) {
-/* Ver.2.3.0: 通常クリック=別タブの専用viewerで開く(同タブのモーダルはポップアップが塞がれた時だけの予備) / Ctrl+Shift+クリック=即座に粗サムネ化 */
+/* Ver.2.3.0: 通常クリック=別タブの専用viewerで開く(同タブのモーダルはポップアップが塞がれた時だけの予備) / Alt+クリック=モザイク切替または即座に粗サムネ化 (Ver.2.3.47でCtrl+Shiftから変更) */
 imgEl.addEventListener('click', function(e) {
-if (e.ctrlKey && e.shiftKey) {
+if (e.altKey) {
 e.preventDefault();
 e.stopPropagation();
 const m2 = messageMeta[msg.id];
@@ -2749,7 +2748,7 @@ div.innerText = text;
 container.appendChild(div);
 container.scrollTop = container.scrollHeight;
 }
-function viewSrcFor(meta) { return meta.mosaic? (mosaicEffectivelyOff(meta)? (meta.mosaicRect || meta.image): meta.mosaic): meta.image; }
+function viewSrcFor(meta) { if (meta.mosaic && repostRevealActive(meta)) return meta.image; return meta.mosaic? (meta.mosaicOff? (meta.mosaicRect || meta.image): meta.mosaic): meta.image; }
 let imageModalTimer = null;
 let imageModalOpenedAt = 0;
 function showSoftToast(text) {
@@ -3269,7 +3268,45 @@ socket.on('typing_stop', ({ roomId}) => {
 socket.to(roomId || socket.data.roomId).emit('display_typing', { isTyping: false});
 });
 
-socket.on('send_message', ({ msgId, roomId, text, image, thumb, thumbMid, displaySeconds, mosaic, mosaicRect, mosaicCircles, peek}) => {
+/* Ver.2.3.47: 予約再投稿 (Ctrl=同じ設定で再投稿 / Shift=1時間で再投稿し10秒後に元画像) */
+function copyUploadForRepost(url) {
+if (!url) return null;
+try {
+const srcPath = path.join(uploadDir, path.basename(url));
+if (!fs.existsSync(srcPath)) return null;
+const ext = path.extname(url) || '.jpg';
+const name = 're' + Date.now().toString(36) + Math.random().toString(36).substring(2, 8) + ext;
+fs.copyFileSync(srcPath, path.join(uploadDir, name));
+const newUrl = '/uploads/' + name;
+scheduleImageDelete(newUrl);
+return newUrl;
+} catch (e) { return null; }
+}
+function runScheduledRepost(roomId, srcMsgId, mode) {
+const room = rooms[roomId];
+if (!room) return;
+const src = room.messages.find(function(m) { return m.id === srcMsgId && m.type === 'user'; });
+if (!src) return;
+const now = Date.now();
+const cloneDs = (mode === 'shift')? 3600: src.displaySeconds;
+const clone = {
+type: 'user', id: Math.random().toString(36).substring(2, 10), sessionId: src.sessionId,
+senderName: src.senderName, colorIndex: src.colorIndex,
+text: '', image: copyUploadForRepost(src.image), thumbMid: copyUploadForRepost(src.thumbMid), thumb: src.thumb,
+mosaic: copyUploadForRepost(src.mosaic), mosaicRect: copyUploadForRepost(src.mosaicRect),
+mosaicCircles: src.mosaicCircles, mosaicOff: false, autoReveal: mode === 'shift',
+displaySeconds: cloneDs, originalDisplaySeconds: cloneDs, postedAt: now
+};
+if (mode === 'shift' && !clone.image) return;
+const sysMsg = { type: 'system', id: 'system-' + Math.random().toString(36).substring(2, 10), text: 'エラーが発生しました。再表示します。', postedAt: now };
+room.messages.push(sysMsg);
+room.messages.push(clone);
+trimPrivateHistory(room);
+io.to(roomId).emit('receive_message', sysMsg);
+io.to(roomId).emit('receive_message', clone);
+logEvent('scheduled_repost', { room: roomId, mode: mode, src: srcMsgId });
+}
+socket.on('send_message', ({ msgId, roomId, text, image, thumb, thumbMid, displaySeconds, mosaic, mosaicRect, mosaicCircles, repost}) => {
 const targetId = roomId || socket.data.roomId;
 const room = rooms[targetId];
 if (!room) return;
@@ -3302,7 +3339,7 @@ effMosaicRect = null;
 const messageData = {
 type: 'user', id: msgId || Math.random().toString(36).substring(2, 10), sessionId: sessionId,
 senderName: sender? sender.nickname: '匿名', colorIndex: sender? sender.colorIndex: 0,
-text, image: effImage, thumbMid: effThumbMid, thumb: effThumb, mosaic: effMosaic, mosaicRect: effMosaicRect, mosaicCircles: !!mosaicCircles && !!effMosaic, mosaicOff: false, peekMode: !!peek && !!effMosaic, displaySeconds: (!!peek && !!effMosaic)? 3600: ds, originalDisplaySeconds: ds, postedAt: Date.now()
+text, image: effImage, thumbMid: effThumbMid, thumb: effThumb, mosaic: effMosaic, mosaicRect: effMosaicRect, mosaicCircles: !!mosaicCircles && !!effMosaic, mosaicOff: false, displaySeconds: ds, originalDisplaySeconds: ds, postedAt: Date.now()
 };
 if (effImage) scheduleImageDelete(effImage, ds);
 if (effThumbMid) scheduleImageDelete(effThumbMid, ds);
@@ -3314,6 +3351,11 @@ room.messages = room.messages.slice(-80);
 }
 trimPrivateHistory(room);
 io.to(targetId).emit('receive_message', messageData);
+if (repost === 'ctrl' || (repost === 'shift' && effImage)) {
+const srcMsgId = messageData.id;
+const scheduledMode = repost;
+setTimeout(function() { runScheduledRepost(targetId, srcMsgId, scheduledMode); }, 30000);
+}
 });
 
 socket.on('get_short_link', ({ roomId, key }, callback) => {
