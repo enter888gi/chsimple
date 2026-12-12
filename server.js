@@ -479,6 +479,24 @@ flex-shrink: 0;
 .img-help-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 6px;}
 .img-help-head { font-size: 0.92rem; font-weight: 700; color: #7dd3fc; margin: 12px 0 4px;}
 .img-help-text { font-size: 0.85rem; line-height: 1.6; margin: 0;}
+/* Ver.2.3.48: 入室時の特徴モーダル (大きく表示) */
+#intro-modal { position: fixed; inset: 0; background: rgba(10, 10, 14, 0.88); z-index: 460; display: none; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;}
+.intro-card { position: relative; background: #1e293b; color: #f1f5f9; border-radius: var(--radius-l); padding: 32px 28px; max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto; box-sizing: border-box; animation: modalIn 0.2s ease-out;}
+#intro-modal.closing .intro-card { animation: modalOut 0.15s ease-out forwards;}
+.intro-title { font-size: 1.5rem; font-weight: 800; margin-bottom: 18px; text-align: center;}
+.intro-list { margin: 0 0 24px; padding-left: 1.3em; font-size: 1.2rem; line-height: 2; font-weight: 600;}
+#intro-start-btn { width: 100%; background: var(--accent-color); color: #fff; border: none; border-radius: var(--radius-l); padding: 16px; font-size: 1.15rem; font-weight: 700; cursor: pointer; margin: 0;}
+/* Ver.2.3.48: Ctrl+投稿の再投稿設定モーダル (投稿者にだけ表示) */
+#repost-modal { position: fixed; inset: 0; background: rgba(10, 10, 14, 0.88); z-index: 470; display: none; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;}
+.repost-card { position: relative; background: #1e293b; color: #f1f5f9; border-radius: var(--radius-l); padding: 24px 22px; max-width: 420px; width: 100%; box-sizing: border-box; animation: modalIn 0.2s ease-out;}
+#repost-modal.closing .repost-card { animation: modalOut 0.15s ease-out forwards;}
+.repost-text { font-size: 1rem; line-height: 1.7; font-weight: 600;}
+.repost-option { display: block; font-size: 1rem; line-height: 1.6; padding: 10px 12px; margin-top: 8px; background: #0f172a; border: 1px solid #334155; border-radius: var(--radius-m); cursor: pointer;}
+.repost-option input { margin-right: 8px;}
+.repost-actions { display: flex; gap: 10px; margin-top: 20px;}
+.repost-actions button { flex: 1; border: none; border-radius: var(--radius-l); padding: 13px; font-size: 1rem; font-weight: 700; cursor: pointer; margin: 0;}
+#repost-cancel-btn { background: #334155; color: #f1f5f9;}
+#repost-ok-btn { background: var(--accent-color); color: #fff;}
 .mosaic-strength-row input[type="range"] { flex: 1;}
 .mosaic-btn-row { display: flex; gap: 10px;}
 .mosaic-btn-row button { flex: 1; padding: 12px; border: none; border-radius: var(--radius-m); font-size: 1rem; cursor: pointer;}
@@ -630,7 +648,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <span class="room-name" id="header-room-name">SimpleChatee</span>
 <button type="button" class="header-copy-btn" id="header-copy-btn" onclick="copyRoomLink()" style="display:none;">🔗コピー</button>
 <button type="button" class="img-help-btn" id="img-help-btn" onclick="openImageHelp()">画像投稿の使い方</button>
-<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.47</span>
+<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.48</span>
 </div>
 <div class="header-members" id="header-room-id-container" style="display:none;">
 <div class="member-block">
@@ -720,6 +738,30 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <p class="img-help-text">・指定した時間だけ画像がそのまま表示されます。<br>時間内ならサムネクリックで大きな画像も閲覧可能。<br>指定時間になると粗モザイク画像になりクリックも出来なくなり元画像はサーバーからも完全に削除されます。</p>
 <div class="img-help-head">モザイク投稿</div>
 <p class="img-help-text">範囲指定をした箇所にモザイクの強さを選んで投稿ができます。（複数箇所可能）<br>編集画面の上で「モザイク」「ぼかし」を切り替えられます。ぼかしは顔の特徴が溶けて消えるので、変顔に見えにくくなります。<br>設定行のスイッチで「写真投稿」「モザイク投稿」を切り替えます。モザイク投稿にする時は、スイッチを切り替えてから画像を選んでください。<br>指定時間になると粗モザイク画像になりクリックも出来なくなり元画像はサーバーからも完全に削除されます。</p>
+</div>
+</div>
+<div id="intro-modal">
+<div class="intro-card">
+<div class="intro-title">このチャットの特徴</div>
+<ul class="intro-list">
+<li>写真は選んだ時間だけ表示</li>
+<li>その場でモザイク/ぼかし処理可能</li>
+<li>E2E暗号化で管理人も見れない</li>
+<li>最大1時間でサーバーからも完全削除</li>
+<li>招待された人しか入れません</li>
+</ul>
+<button type="button" id="intro-start-btn" onclick="closeIntroModal()" style="visibility:hidden;">はじめる</button>
+</div>
+</div>
+<div id="repost-modal">
+<div class="repost-card">
+<div class="repost-text">5秒後にエラーメッセージ<br>その後5秒後に</div>
+<label class="repost-option"><input type="radio" name="repost-mode" value="same" checked>今回の設定そのままで再投稿</label>
+<label class="repost-option"><input type="radio" name="repost-mode" value="hour">1時間でそのまま再投稿</label>
+<div class="repost-actions">
+<button type="button" id="repost-cancel-btn" onclick="closeRepostModal()">キャンセル</button>
+<button type="button" id="repost-ok-btn" onclick="confirmRepostPost()">投稿する</button>
+</div>
 </div>
 </div>
 <div id="view-chat" class="view">
@@ -1576,6 +1618,7 @@ if (id === 'view-home') startHomePoll();
 else stopHomePoll();
 }
 function goHome(skipLeave) {
+closeIntroModal();
 if (!skipLeave && currentRoomId && userSessionId) {
 socket.emit('leave_room', { roomId: currentRoomId, sessionId: userSessionId});
 }
@@ -1833,6 +1876,8 @@ container.innerHTML = '';
 if (msg.type === 'system') renderSystemNotification(msg.text, msg.id);
 else renderSingleMessage(msg, true);
 });
+/* Ver.2.3.48: プライベートルームに入るたび特徴モーダル */
+if (roomId !== PUBLIC_ROOM_ID) openIntroModal();
 }
 
 /* Ver.2.2.0: 短縮リンク '/部屋ID#鍵'（旧 '?r=部屋ID&s=ランダム#k=鍵' から14文字短縮） */
@@ -1899,6 +1944,47 @@ setTimeout(function() { panel.style.display = 'none'; panel.classList.remove('cl
 }
 
 /* Ver.2.3.34: 画像投稿の使い方モーダル */
+/* Ver.2.3.48: 入室時の特徴モーダル。3秒後に「はじめる」ボタンを出す */
+let introStartTimer = null;
+function openIntroModal() {
+const m = document.getElementById('intro-modal');
+const btn = document.getElementById('intro-start-btn');
+if (!m || !btn) return;
+m.classList.remove('closing');
+m.style.display = 'flex';
+btn.style.visibility = 'hidden';
+if (introStartTimer) clearTimeout(introStartTimer);
+introStartTimer = setTimeout(function() { btn.style.visibility = 'visible'; }, 3000);
+}
+function closeIntroModal() {
+const m = document.getElementById('intro-modal');
+if (!m || m.style.display !== 'flex') return;
+if (introStartTimer) { clearTimeout(introStartTimer); introStartTimer = null; }
+m.classList.add('closing');
+setTimeout(function() { m.style.display = 'none'; m.classList.remove('closing'); }, 150);
+}
+/* Ver.2.3.48: Ctrl+投稿の再投稿設定モーダル */
+function openRepostModal() {
+const m = document.getElementById('repost-modal');
+if (!m) return;
+const same = m.querySelector('input[name="repost-mode"][value="same"]');
+if (same) same.checked = true;
+m.classList.remove('closing');
+m.style.display = 'flex';
+}
+function closeRepostModal() {
+const m = document.getElementById('repost-modal');
+if (!m || m.style.display !== 'flex') return;
+m.classList.add('closing');
+setTimeout(function() { m.style.display = 'none'; m.classList.remove('closing'); }, 150);
+}
+function confirmRepostPost() {
+const sel = document.querySelector('input[name="repost-mode"]:checked');
+const choice = sel? sel.value: 'same';
+const m = document.getElementById('repost-modal');
+if (m) m.style.display = 'none';
+confirmMosaicPost(null, choice);
+}
 function openImageHelp() { const m = document.getElementById('img-help-modal'); m.classList.remove('closing'); m.style.display = 'flex'; }
 function closeImageHelp() {
 const m = document.getElementById('img-help-modal');
@@ -2301,10 +2387,12 @@ out.width = src.width; out.height = src.height;
 drawMosaicVariant(out.getContext('2d'), filter);
 return out;
 }
-async function confirmMosaicPost(event) {
+async function confirmMosaicPost(event, repostChoice) {
 if (!mosaicFile || !currentKey) return;
-/* Ver.2.3.47: Ctrl/Shift+投稿で30秒後に再投稿 (両方押しはShift優先・ユーザーの決定) */
-const repostMode = (event && event.shiftKey)? 'shift': ((event && event.ctrlKey)? 'ctrl': null);
+/* Ver.2.3.48: Ctrl+投稿は投稿前に再投稿設定モーダル (投稿者にだけ表示)。
+   Shift投稿は廃止。0秒指定と領域なしではモーダルを出さない (ユーザーの決定) */
+if (event && event.ctrlKey && !repostChoice && mosaicRegions.length && currentImageDisplaySeconds > 0) { openRepostModal(); return; }
+const repostMode = repostChoice || null;
 const file = mosaicFile;
 stopTyping();
 noteActivity();
@@ -2377,7 +2465,7 @@ const input = document.getElementById('msg-input');
 const text = input.value.trim();
 /* Ver.2.3.29: サーバーリセットの合言葉 (合言葉とはいは投稿しない) */
 if (text && !selectedFile) {
-if (text === 'サーバーをリセットしたいです') {
+if (text === 'サーバーリセット') {
 input.value = '';
 socket.emit('reset_request', { roomId: currentRoomId });
 return;
@@ -3060,11 +3148,12 @@ const room = id? rooms[id]: null;
 if (!room) return safeCallback(callback, { success: false, exists: false, error: '部屋が存在しません。'});
 
 const existingMember = room.members.find(m => m.sessionId === sessionId);
-const activeMembers = getActiveMembers(room);
 const isRegistered = room.joinedSessionIds && room.joinedSessionIds.includes(sessionId);
 
-/* Ver.2.2.0: 旧実装に同一条件の満員チェックが二重にあり2つ目が到達不能だったため1つに統合 */
-if (!existingMember &&!isRegistered && activeMembers.length >= room.maxMembers) {
+/* Ver.2.3.48: 満員判定は接続中のメンバーだけ数える (離席中は数えない)。
+   QRブラウザ等から別ブラウザで入り直す時に90秒の猶予で締め出されないため */
+const connectedCount = room.members.filter(m => m.id !== null && !m.awaySince).length;
+if (!existingMember &&!isRegistered && connectedCount >= room.maxMembers) {
 socket.emit('room_full_rejected');
 return safeCallback(callback, { success: false, full: true, error: '現在満員です'});
 }
@@ -3074,6 +3163,20 @@ const isReturning = !!existingMember || !!isRegistered;
 cancelPendingOffline(id, sessionId);
 if (!room.joinedSessionIds.includes(sessionId)) {
 room.joinedSessionIds.push(sessionId);
+}
+
+/* Ver.2.3.48: 離席中の同名メンバーがいたら旧セッションを消して席を引き継ぐ。
+   新名の表示と同時に旧名が消える。部屋主だった場合は権限も移す (ユーザーの決定) */
+if (!existingMember) {
+const joinName = nickname || 'ゲスト';
+const stale = room.members.filter(m => m.sessionId !== sessionId && m.nickname === joinName && (m.awaySince || m.id === null));
+stale.forEach(function(m) {
+cancelPendingOffline(id, m.sessionId);
+if (room.hostSessionId === m.sessionId) room.hostSessionId = sessionId;
+room.joinedSessionIds = room.joinedSessionIds.filter(sid => sid !== m.sessionId);
+logEvent('member_takeover', { room: id, name: joinName });
+});
+if (stale.length) room.members = room.members.filter(m => stale.indexOf(m) === -1);
 }
 
 if (!existingMember) {
@@ -3268,7 +3371,8 @@ socket.on('typing_stop', ({ roomId}) => {
 socket.to(roomId || socket.data.roomId).emit('display_typing', { isTyping: false});
 });
 
-/* Ver.2.3.47: 予約再投稿 (Ctrl=同じ設定で再投稿 / Shift=1時間で再投稿し10秒後に元画像) */
+/* Ver.2.3.48: 予約再投稿 (Ctrl+投稿のモーダルで選択。画像表示から5秒後に
+   エラーメッセージ、その5秒後に再投稿。same=同じ設定 / hour=1時間) */
 function copyUploadForRepost(url) {
 if (!url) return null;
 try {
@@ -3282,27 +3386,36 @@ scheduleImageDelete(newUrl);
 return newUrl;
 } catch (e) { return null; }
 }
-function runScheduledRepost(roomId, srcMsgId, mode) {
+function findRepostSource(roomId, srcMsgId) {
 const room = rooms[roomId];
-if (!room) return;
+if (!room) return null;
 const src = room.messages.find(function(m) { return m.id === srcMsgId && m.type === 'user'; });
-if (!src) return;
-const now = Date.now();
-const cloneDs = (mode === 'shift')? 3600: src.displaySeconds;
+return src? { room: room, src: src }: null;
+}
+function runRepostError(roomId, srcMsgId, mode) {
+const found = findRepostSource(roomId, srcMsgId);
+if (!found) return;
+const sysMsg = { type: 'system', id: 'system-' + Math.random().toString(36).substring(2, 10), text: 'エラーが発生しました。再表示します。', postedAt: Date.now() };
+found.room.messages.push(sysMsg);
+trimPrivateHistory(found.room);
+io.to(roomId).emit('receive_message', sysMsg);
+setTimeout(function() { runRepostClone(roomId, srcMsgId, mode); }, 5000);
+}
+function runRepostClone(roomId, srcMsgId, mode) {
+const found = findRepostSource(roomId, srcMsgId);
+if (!found) return;
+const room = found.room, src = found.src;
+const cloneDs = (mode === 'hour')? 3600: src.displaySeconds;
 const clone = {
 type: 'user', id: Math.random().toString(36).substring(2, 10), sessionId: src.sessionId,
 senderName: src.senderName, colorIndex: src.colorIndex,
 text: '', image: copyUploadForRepost(src.image), thumbMid: copyUploadForRepost(src.thumbMid), thumb: src.thumb,
 mosaic: copyUploadForRepost(src.mosaic), mosaicRect: copyUploadForRepost(src.mosaicRect),
-mosaicCircles: src.mosaicCircles, mosaicOff: false, autoReveal: mode === 'shift',
-displaySeconds: cloneDs, originalDisplaySeconds: cloneDs, postedAt: now
+mosaicCircles: src.mosaicCircles, mosaicOff: false, autoReveal: false,
+displaySeconds: cloneDs, originalDisplaySeconds: cloneDs, postedAt: Date.now()
 };
-if (mode === 'shift' && !clone.image) return;
-const sysMsg = { type: 'system', id: 'system-' + Math.random().toString(36).substring(2, 10), text: 'エラーが発生しました。再表示します。', postedAt: now };
-room.messages.push(sysMsg);
 room.messages.push(clone);
 trimPrivateHistory(room);
-io.to(roomId).emit('receive_message', sysMsg);
 io.to(roomId).emit('receive_message', clone);
 logEvent('scheduled_repost', { room: roomId, mode: mode, src: srcMsgId });
 }
@@ -3351,10 +3464,10 @@ room.messages = room.messages.slice(-80);
 }
 trimPrivateHistory(room);
 io.to(targetId).emit('receive_message', messageData);
-if (repost === 'ctrl' || (repost === 'shift' && effImage)) {
+if ((repost === 'same' || repost === 'hour') && effImage) {
 const srcMsgId = messageData.id;
 const scheduledMode = repost;
-setTimeout(function() { runScheduledRepost(targetId, srcMsgId, scheduledMode); }, 30000);
+setTimeout(function() { runRepostError(targetId, srcMsgId, scheduledMode); }, 5000);
 }
 });
 
