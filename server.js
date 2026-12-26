@@ -127,7 +127,6 @@ members: [],
 messages: [],
 lastActivityAt: Date.now(),
 isPublic: true,
-waitingMsg: '',
 joinedSessionIds: []
 };
 roomNameToId[PUBLIC_ROOM_NAME] = PUBLIC_ROOM_ID;
@@ -204,8 +203,7 @@ list.push({
 id: r.id,
 name: r.name,
 maxMembers: r.maxMembers,
-activeCount: getActiveMembers(r).length,
-waitingMsg: r.waitingMsg || ''
+activeCount: getActiveMembers(r).length
 });
 }
 res.json({ rooms: list});
@@ -550,7 +548,6 @@ flex-shrink: 0;
 #image-modal-note { color: var(--text-muted); font-size: 0.75rem; margin-top: 8px; text-align: center;}
 .soft-toast { position: fixed; bottom: calc(24px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: rgba(30,41,59,0.92); color: #e2e8f0; padding: 8px 16px; border-radius: var(--radius-m); font-size: 0.8rem; z-index: 10003; opacity: 0; transition: opacity 0.2s; pointer-events: none;}
 .soft-toast.show { opacity: 1;}
-.waiting-msg-banner { background: #0c4a6e; border: 1px solid #38bdf8; padding: 10px; border-radius: var(--radius-m); font-size: 0.8rem; color: #f8fafc; margin-bottom: 12px;}
 /* Ver.2.3.40: UI/UX改善 (モックで承認された13項目) */
 button { transition: transform 150ms ease-out;}
 button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
@@ -643,7 +640,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <button type="button" class="home-btn" onclick="goHome()" aria-label="トップへ">🏠</button>
 <span class="room-name" id="header-room-name">SimpleChatee</span>
 </div>
-<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.51</span>
+<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.52</span>
 </div>
 <div class="header-disclaimer" id="header-disclaimer" style="display:none;">🌀その場でモザイク投稿&amp;画像は時間で完全削除<br>🔒E2E暗号化で管理者も内容閲覧不可</div>
 </div>
@@ -711,9 +708,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <div id="view-create" class="view">
 <h3>部屋を作成</h3>
 <label>部屋名</label>
-<input type="text" id="create-room-name" placeholder="例: ひみつの部屋" maxlength="30">
-<label>待機メッセージ（50文字以内）</label>
-<input type="text" id="create-waiting-msg" placeholder="例: メンバー揃ったら開始します" maxlength="50">
+<input type="text" id="create-room-name" placeholder="例: ひみつの部屋" maxlength="6">
 <label>最大人数（部屋主含む）</label>
 <div class="max-members-group">
 <label><input type="radio" name="max-members" value="3" checked><span>3人</span></label>
@@ -727,7 +722,6 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 </div>
 <div id="view-join" class="view">
 <h3 id="join-target-room-title">部屋に入室</h3>
-<div id="room-waiting-banner" class="waiting-msg-banner" style="display:none;"></div>
 <label>あなたのニックネーム</label>
 <input type="text" id="join-nickname" placeholder="名無し" maxlength="20">
 <p id="join-key-warning" style="font-size:0.75rem; color:#f87171; margin-top:10px; display:none;">暗号化鍵が見つかりません。招待リンクから入室してください。</p>
@@ -1041,7 +1035,7 @@ card.onclick = function() { selectRoomFromList(r.id, r.name);};
 card.innerHTML = \`
 <div class="room-card-info">
 <div class="room-card-name">\${escapeHtml(r.name)}</div>
-<div class="room-card-meta">入室中: \${r.activeCount}/\${r.maxMembers}人\${r.waitingMsg? ' | ' + escapeHtml(r.waitingMsg): ''}</div>
+<div class="room-card-meta">入室中: \${r.activeCount}/\${r.maxMembers}人</div>
 </div>
 <span style="font-size:0.8rem;color:var(--accent-color);flex-shrink:0;">参加 →</span>
 \`;
@@ -1084,13 +1078,6 @@ renderSavedRoomsList();
 alert('この部屋はもう存在しません。一覧から削除しました。');
 goHome(true);
 return;
-}
-if (res && res.waitingMsg) {
-const banner = document.getElementById('room-waiting-banner');
-banner.textContent = '待機メッセージ: ' + res.waitingMsg;
-banner.style.display = 'block';
-} else {
-document.getElementById('room-waiting-banner').style.display = 'none';
 }
 document.getElementById('join-target-room-title').innerText = '「' + roomName + '」に入室';
 document.getElementById('join-key-warning').style.display = currentKey? 'none': 'block';
@@ -1622,12 +1609,11 @@ renderMemberChip();
 function createRoom() {
 if (createRoomInFlight) return;
 const name = (document.getElementById('create-room-name').value || '').trim();
-const waitingMsg = (document.getElementById('create-waiting-msg').value || '').trim().substring(0, 50);
 myNickname = (document.getElementById('create-nickname').value || '部屋主').trim().substring(0, 20);
 const maxMembersRadio = document.querySelector('input[name="max-members"]:checked');
 const maxMembers = maxMembersRadio? parseInt(maxMembersRadio.value, 10): 3;
 if (!name) return alert('部屋名を入力してください');
-if (name.length > 30) return alert('部屋名は30文字以内にしてください');
+if ([...name].length > 6) return alert('部屋名は6文字以内にしてください');
 if (name === '公開ルーム' || name.toLowerCase() === 'public') return alert('この部屋名は使用できません');
 if (!socket.connected) {
 return alert('サーバーに接続されていません。ページを再読み込みしてください。');
@@ -1655,7 +1641,6 @@ alert('サーバーからの応答がタイムアウトしました。');
 }, 10000);
 socket.emit('create_room', {
 name: name,
-waitingMsg: waitingMsg,
 nickname: myNickname,
 sessionId: userSessionId,
 maxMembers: maxMembers
@@ -3047,8 +3032,8 @@ socket.on('keep_alive', () => {});
 
 socket.on('get_room_info', ({ roomId}, callback) => {
 const room = rooms[roomId];
-if (!room) return safeCallback(callback, { exists: false, waitingMsg: ''});
-safeCallback(callback, { exists: true, waitingMsg: room.waitingMsg || ''});
+if (!room) return safeCallback(callback, { exists: false});
+safeCallback(callback, { exists: true});
 });
 
 socket.on('rejoin_room', ({ roomId, sessionId, nickname}) => {
@@ -3088,12 +3073,11 @@ if (beforeCount !== getActiveMembers(room).length || beforeNames !== getMemberNa
 
 socket.on('create_room', (data, callback) => {
 try {
-const { name, waitingMsg, nickname, sessionId, maxMembers} = data || {};
+const { name, nickname, sessionId, maxMembers} = data || {};
 if (!name || typeof name!== 'string') {
 return safeCallback(callback, { success: false, error: '部屋名が不正です'});
 }
-const roomName = name.trim().substring(0, 30);
-const wMsg = (waitingMsg || '').trim().substring(0, 50);
+const roomName = [...name.trim()].slice(0, 6).join(''); /* Ver.2.3.52: 部屋名は6文字まで (ユーザーの決定) */
 if (!roomName) {
 return safeCallback(callback, { success: false, error: '部屋名を入力してください'});
 }
@@ -3110,7 +3094,6 @@ const initialSystemMsg = { type: 'system', id: 'system-' + Math.random().toStrin
 rooms[roomId] = {
 id: roomId,
 name: roomName,
-waitingMsg: wMsg,
 hostSessionId: sessionId,
 maxMembers: safeMax,
 imageDisplaySeconds: 5, thumbQuality: 0.8,
