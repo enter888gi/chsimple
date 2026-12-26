@@ -330,6 +330,9 @@ body { background-color: var(--bg-color); color: var(--text-color); margin: 0; p
 .version-tag { font-size: 0.58rem; color: #64748b; flex-shrink: 0; margin-left: auto; cursor: pointer; padding: 9px 6px 9px 14px;}
 #qr-panel { position: fixed; right: 10px; z-index: 9000; background: #f8fafc; padding: 12px 12px 10px; border-radius: var(--radius-l); box-shadow: 0 8px 24px rgba(0,0,0,0.45); text-align: center; width: 204px;}
 #qr-panel svg { width: 180px; height: 180px; display: block;}
+#qr-code { touch-action: manipulation; cursor: pointer;}
+#qr-specs { font-size: 0.7rem; line-height: 1.7; text-align: left; color: #1e293b; touch-action: manipulation;}
+.qr-specs-title { font-weight: 700; text-align: center; margin-bottom: 4px;}
 #qr-close { position: absolute; top: 4px; right: 6px; width: auto; margin: 0; padding: 2px 7px; background: transparent; border: none; color: #475569; font-size: 0.85rem; cursor: pointer;}
 #qr-caption { color: #0f172a; font-size: 0.78rem; font-weight: bold; margin-top: 6px;}
 #qr-url { color: #64748b; font-size: 0.58rem; word-break: break-all; margin-top: 2px; line-height: 1.3;}
@@ -480,8 +483,8 @@ flex-shrink: 0;
 .img-help-head { font-size: 0.92rem; font-weight: 700; color: #7dd3fc; margin: 12px 0 4px;}
 .img-help-text { font-size: 0.85rem; line-height: 1.6; margin: 0;}
 /* Ver.2.3.48: 入室時の特徴モーダル (大きく表示) */
-#intro-modal { position: fixed; inset: 0; background: rgba(10, 10, 14, 0.88); z-index: 460; display: none; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;}
-.intro-card { position: relative; background: #1e293b; color: #f1f5f9; border-radius: var(--radius-l); padding: 32px 28px; max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto; box-sizing: border-box; animation: modalIn 0.2s ease-out;}
+#intro-modal { position: fixed; inset: 0; background: rgba(10, 10, 14, 0.45); z-index: 460; display: none; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;}
+.intro-card { position: relative; background: rgba(30, 41, 59, 0.88); color: #f1f5f9; border-radius: var(--radius-l); padding: 32px 28px; max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto; box-sizing: border-box; animation: modalIn 0.2s ease-out;}
 #intro-modal.closing .intro-card { animation: modalOut 0.15s ease-out forwards;}
 .intro-title { font-size: 1.5rem; font-weight: 800; margin-bottom: 18px; text-align: center;}
 .intro-list { margin: 0 0 24px; padding-left: 1.3em; font-size: 1.2rem; line-height: 2; font-weight: 600;}
@@ -648,7 +651,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <span class="room-name" id="header-room-name">SimpleChatee</span>
 <button type="button" class="header-copy-btn" id="header-copy-btn" onclick="copyRoomLink()" style="display:none;">🔗コピー</button>
 <button type="button" class="img-help-btn" id="img-help-btn" onclick="openImageHelp()">画像投稿の使い方</button>
-<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.48</span>
+<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.49</span>
 </div>
 <div class="header-members" id="header-room-id-container" style="display:none;">
 <div class="member-block">
@@ -663,7 +666,17 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 </div>
 <div id="qr-panel" style="display:none;">
 <button type="button" id="qr-close" onclick="closeRoomQr()">✕</button>
-<div id="qr-code"></div>
+<div id="qr-code" ondblclick="toggleQrSpecs()"></div>
+<div id="qr-specs" style="display:none;" ondblclick="toggleQrSpecs()">
+<div class="qr-specs-title">裏仕様</div>
+・Ctrl+投稿：5秒後エラー→その5秒後再投稿（設定はモーダルで選択）<br>
+・Alt+投稿：切り替え先画像を裏で先読み<br>
+・Alt+クリック（円モザイク）：ON/OFF切替（全員同期）<br>
+・Alt+クリック（通常・四角のみ）：即粗サムネ化<br>
+・Alt+クリック（粗サムネ）：復活（投稿から1時間まで）<br>
+・「サーバーリセット」→「はい」で全リセット<br>
+・PC：Enter送信／Shift+Enter改行
+</div>
 <div id="qr-caption">部屋の招待QR</div>
 <div id="qr-url"></div>
 </div>
@@ -747,7 +760,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <li>写真は選んだ時間だけ表示</li>
 <li>その場でモザイク/ぼかし処理可能</li>
 <li>E2E暗号化で管理人も見れない</li>
-<li>最大1時間でサーバーからも完全削除</li>
+<li>最大1hでサーバーから完全削除</li>
 <li>招待された人しか入れません</li>
 </ul>
 <button type="button" id="intro-start-btn" onclick="closeIntroModal()" style="visibility:hidden;">はじめる</button>
@@ -1900,6 +1913,15 @@ if (currentRoomId) return window.location.origin + '/' + currentRoomId;
 return window.location.origin + '/';
 }
 let qrRequestSeq = 0;
+/* Ver.2.3.49: QR画像ダブルクリックで裏仕様一覧 (操作した本人だけ・ローカル表示) */
+function toggleQrSpecs() {
+const specs = document.getElementById('qr-specs');
+const showSpecs = specs.style.display === 'none';
+specs.style.display = showSpecs? 'block': 'none';
+document.getElementById('qr-code').style.display = showSpecs? 'none': '';
+document.getElementById('qr-caption').style.display = showSpecs? 'none': '';
+document.getElementById('qr-url').style.display = showSpecs? 'none': '';
+}
 function toggleRoomQr() {
 const panel = document.getElementById('qr-panel');
 if (!panel) return;
@@ -1912,6 +1934,10 @@ const bottom = header? header.getBoundingClientRect().bottom: 56;
 panel.style.top = (bottom + 8) + 'px';
 panel.classList.remove('closing');
 panel.style.display = 'block';
+document.getElementById('qr-specs').style.display = 'none';
+document.getElementById('qr-code').style.display = '';
+document.getElementById('qr-caption').style.display = '';
+document.getElementById('qr-url').style.display = '';
 const seq = ++qrRequestSeq;
 let finished = false;
 const finish = function(url) {
@@ -1944,22 +1970,30 @@ setTimeout(function() { panel.style.display = 'none'; panel.classList.remove('cl
 }
 
 /* Ver.2.3.34: 画像投稿の使い方モーダル */
-/* Ver.2.3.48: 入室時の特徴モーダル。3秒後に「はじめる」ボタンを出す */
+/* Ver.2.3.49: 入室時はまずトークルームを見せ、10秒後に半透明の特徴モーダル。
+   「はじめる」ボタンはモーダル表示の1.5秒後に出す (ユーザーの決定) */
+let introShowTimer = null;
 let introStartTimer = null;
 function openIntroModal() {
 const m = document.getElementById('intro-modal');
 const btn = document.getElementById('intro-start-btn');
 if (!m || !btn) return;
+if (introShowTimer) clearTimeout(introShowTimer);
+if (introStartTimer) clearTimeout(introStartTimer);
+m.style.display = 'none';
+introShowTimer = setTimeout(function() {
+introShowTimer = null;
 m.classList.remove('closing');
 m.style.display = 'flex';
 btn.style.visibility = 'hidden';
-if (introStartTimer) clearTimeout(introStartTimer);
-introStartTimer = setTimeout(function() { btn.style.visibility = 'visible'; }, 3000);
+introStartTimer = setTimeout(function() { btn.style.visibility = 'visible'; }, 1500);
+}, 10000);
 }
 function closeIntroModal() {
+if (introShowTimer) { clearTimeout(introShowTimer); introShowTimer = null; }
+if (introStartTimer) { clearTimeout(introStartTimer); introStartTimer = null; }
 const m = document.getElementById('intro-modal');
 if (!m || m.style.display !== 'flex') return;
-if (introStartTimer) { clearTimeout(introStartTimer); introStartTimer = null; }
 m.classList.add('closing');
 setTimeout(function() { m.style.display = 'none'; m.classList.remove('closing'); }, 150);
 }
@@ -2387,12 +2421,16 @@ out.width = src.width; out.height = src.height;
 drawMosaicVariant(out.getContext('2d'), filter);
 return out;
 }
+let pendingPreloadAlt = false;
 async function confirmMosaicPost(event, repostChoice) {
 if (!mosaicFile || !currentKey) return;
 /* Ver.2.3.48: Ctrl+投稿は投稿前に再投稿設定モーダル (投稿者にだけ表示)。
-   Shift投稿は廃止。0秒指定と領域なしではモーダルを出さない (ユーザーの決定) */
-if (event && event.ctrlKey && !repostChoice && mosaicRegions.length && currentImageDisplaySeconds > 0) { openRepostModal(); return; }
+   Shift投稿は廃止。0秒指定と領域なしではモーダルを出さない (ユーザーの決定)。
+   Ver.2.3.49: Alt+投稿は切り替え先画像を裏で先読み (Ctrlと同時押しは両方発動) */
+if (event && event.ctrlKey && !repostChoice && mosaicRegions.length && currentImageDisplaySeconds > 0) { pendingPreloadAlt = !!event.altKey; openRepostModal(); return; }
 const repostMode = repostChoice || null;
+const preloadAlt = repostChoice? pendingPreloadAlt: !!(event && event.altKey);
+pendingPreloadAlt = false;
 const file = mosaicFile;
 stopTyping();
 noteActivity();
@@ -2431,7 +2469,7 @@ const midBlob = await canvasToJpegBlob(mc, 0.7);
 if (midBlob) thumbMidUrl = await uploadImageBlob(midBlob, 'thumb.jpg');
 }
 } catch (e) {}
-socket.emit('send_message', { msgId: Math.random().toString(36).substring(2, 10), roomId: currentRoomId, text: '', image: imageUrl, thumbMid: thumbMidUrl, thumb: thumbBase64, mosaic: mosaicUrl, mosaicRect: mosaicRectUrl, mosaicCircles: hasCircles, displaySeconds: displaySeconds, repost: repostMode });
+socket.emit('send_message', { msgId: Math.random().toString(36).substring(2, 10), roomId: currentRoomId, text: '', image: imageUrl, thumbMid: thumbMidUrl, thumb: thumbBase64, mosaic: mosaicUrl, mosaicRect: mosaicRectUrl, mosaicCircles: hasCircles, displaySeconds: displaySeconds, repost: repostMode, preload: preloadAlt });
 } catch (e) { showSoftToast('画像のアップロードに失敗しました'); }
 }
 function onFileSelected(input) {
@@ -2781,6 +2819,10 @@ const originalDisplaySec = (typeof msg.originalDisplaySeconds === 'number')? msg
 const postedAt = msg.postedAt || Date.now();
 if (msg.image || msg.thumb) {
 messageMeta[msg.id] = { image: msg.image || null, thumbMid: msg.thumbMid || null, thumb: msg.thumb || null, mosaic: msg.mosaic || null, mosaicRect: msg.mosaicRect || null, mosaicCircles: !!msg.mosaicCircles, mosaicOff: !!msg.mosaicOff, autoReveal: !!msg.autoReveal, displaySeconds: displaySec, postedAt: postedAt, senderSessionId: msg.sessionId || null, originalDisplaySeconds: originalDisplaySec, thumbOnly: displaySec === 0 ||!msg.image, expired: false};
+/* Ver.2.3.49: Alt+投稿の画像は切り替え先を裏で先読みし、Alt+クリックを即時にする */
+if (msg.preload && msg.mosaicCircles && displaySec > 0 && Date.now() < postedAt + displaySec * 1000) {
+[msg.image, msg.mosaic, msg.mosaicRect].forEach(function(u) { if (u) { const im = new Image(); im.src = u; } });
+}
 }
 let html = '';
 const date = new Date(postedAt);
@@ -3411,7 +3453,7 @@ type: 'user', id: Math.random().toString(36).substring(2, 10), sessionId: src.se
 senderName: src.senderName, colorIndex: src.colorIndex,
 text: '', image: copyUploadForRepost(src.image), thumbMid: copyUploadForRepost(src.thumbMid), thumb: src.thumb,
 mosaic: copyUploadForRepost(src.mosaic), mosaicRect: copyUploadForRepost(src.mosaicRect),
-mosaicCircles: src.mosaicCircles, mosaicOff: false, autoReveal: false,
+mosaicCircles: src.mosaicCircles, mosaicOff: false, autoReveal: false, preload: !!src.preload,
 displaySeconds: cloneDs, originalDisplaySeconds: cloneDs, postedAt: Date.now()
 };
 room.messages.push(clone);
@@ -3419,7 +3461,7 @@ trimPrivateHistory(room);
 io.to(roomId).emit('receive_message', clone);
 logEvent('scheduled_repost', { room: roomId, mode: mode, src: srcMsgId });
 }
-socket.on('send_message', ({ msgId, roomId, text, image, thumb, thumbMid, displaySeconds, mosaic, mosaicRect, mosaicCircles, repost}) => {
+socket.on('send_message', ({ msgId, roomId, text, image, thumb, thumbMid, displaySeconds, mosaic, mosaicRect, mosaicCircles, repost, preload}) => {
 const targetId = roomId || socket.data.roomId;
 const room = rooms[targetId];
 if (!room) return;
@@ -3452,7 +3494,7 @@ effMosaicRect = null;
 const messageData = {
 type: 'user', id: msgId || Math.random().toString(36).substring(2, 10), sessionId: sessionId,
 senderName: sender? sender.nickname: '匿名', colorIndex: sender? sender.colorIndex: 0,
-text, image: effImage, thumbMid: effThumbMid, thumb: effThumb, mosaic: effMosaic, mosaicRect: effMosaicRect, mosaicCircles: !!mosaicCircles && !!effMosaic, mosaicOff: false, displaySeconds: ds, originalDisplaySeconds: ds, postedAt: Date.now()
+text, image: effImage, thumbMid: effThumbMid, thumb: effThumb, mosaic: effMosaic, mosaicRect: effMosaicRect, mosaicCircles: !!mosaicCircles && !!effMosaic, mosaicOff: false, preload: !!preload && !!effMosaic && !!mosaicCircles, displaySeconds: ds, originalDisplaySeconds: ds, postedAt: Date.now()
 };
 if (effImage) scheduleImageDelete(effImage, ds);
 if (effThumbMid) scheduleImageDelete(effThumbMid, ds);
