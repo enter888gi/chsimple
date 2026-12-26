@@ -318,7 +318,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
 --radius-l: 14px;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;}
-html, body { height: 100%;}
+html, body { height: 100%; touch-action: manipulation;}
 body { background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 0; overflow: hidden;}
 .container { position: fixed; top: 0; left: 0; right: 0; margin: 0 auto; width: 100%; max-width: 560px; background: var(--card-bg); overflow: hidden; display: flex; flex-direction: column; height: 100%; min-height: 0;}
 .header { padding: 6px 8px 6px; border-bottom: 1px solid var(--border-color); background: #111827; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;}
@@ -326,7 +326,6 @@ body { background-color: var(--bg-color); color: var(--text-color); margin: 0; p
 .home-btn { width: 28px; height: 28px; margin: 0; padding: 0; border: none; border-radius: var(--radius-s); background: transparent; color: var(--text-color); font-size: 1rem; cursor: pointer; flex-shrink: 0; position: relative;}
 .home-btn::after { content: ''; position: absolute; inset: -8px;}
 .header.room-name { color: var(--accent-color); font-weight: bold; cursor: default; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: 0.95rem; max-width: 14em; min-width: 0; flex: 0 1 auto;}
-.header-copy-btn { background: #334155; color: #f8fafc; border: none; padding: 8px 12px; border-radius: var(--radius-l); cursor: pointer; font-size: 0.75rem; line-height: 1.2; flex-shrink: 0; width: auto; margin: 0; min-height: 36px; align-items: center;}
 .version-tag { font-size: 0.58rem; color: #64748b; flex-shrink: 0; margin-left: auto; cursor: pointer; padding: 9px 6px 9px 14px;}
 #qr-panel { position: fixed; right: 10px; z-index: 9000; background: #f8fafc; padding: 12px 12px 10px; border-radius: var(--radius-l); box-shadow: 0 8px 24px rgba(0,0,0,0.45); text-align: center; width: 204px;}
 #qr-panel svg { width: 180px; height: 180px; display: block;}
@@ -338,8 +337,8 @@ body { background-color: var(--bg-color); color: var(--text-color); margin: 0; p
 #qr-url { color: #64748b; font-size: 0.58rem; word-break: break-all; margin-top: 2px; line-height: 1.3;}
 .header-members { display: flex; align-items: flex-start; gap: 6px; min-width: 0;}
 .member-block { flex: 1; min-width: 0;}
-.member-chip { background: #334155; color: #e2e8f0; border: none; border-radius: 999px; padding: 6px 12px; font-size: 0.75rem; line-height: 1.25; cursor: pointer; width: auto; max-width: 100%; margin: 0; min-height: 32px; display: inline-flex; align-items: center;}
-.member-chip-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;}
+.member-count-label { background: #334155; color: #e2e8f0; border-radius: 999px; padding: 6px 12px; font-size: 0.75rem; line-height: 1.25; white-space: nowrap; flex-shrink: 0; min-height: 32px; display: inline-flex; align-items: center; box-sizing: border-box;}
+.header-disclaimer { flex: 1; min-width: 0; font-size: 0.72rem; line-height: 1.55; color: var(--text-muted); padding: 2px;}
 .btn-action-group { display: flex; gap: 2px; flex-shrink: 0; align-items: stretch; margin-left: auto;}
 .btn-leave,.btn-host-action { width: 40px; min-width: 40px; min-height: 36px; margin: 0; padding: 6px 2px; border: none; border-radius: var(--radius-s); color: white; font-size: 0.68rem; font-weight: bold; line-height: 1.15; cursor: pointer; text-align: center;}
 .btn-leave { background: #64748b; display: inline-flex; align-items: center; justify-content: center;}
@@ -459,18 +458,18 @@ flex-shrink: 0;
 .system-notification { text-align: center; font-size: 0.75rem; color: var(--text-muted); margin: 4px 0; align-self: center;}
 .reset-prompt { align-self: center; text-align: center; background: rgba(128, 128, 128, 0.14); border-radius: var(--radius-m); padding: 8px 16px; margin: 4px 0; font-size: 0.82rem;}
 .reset-prompt-title { font-weight: bold; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 2px;}
-#mosaic-modal { position: fixed; inset: 0; background: rgba(10, 10, 14, 0.96); z-index: 400; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 14px; box-sizing: border-box;}
+#mosaic-modal { position: fixed; inset: 0; height: 100dvh; overflow-y: auto; background: rgba(10, 10, 14, 0.96); z-index: 400; display: none; flex-direction: column; align-items: center; justify-content: flex-start; gap: 12px; padding: 14px; box-sizing: border-box;}
 #mosaic-modal.active { display: flex;}
 #mosaic-close { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 14px; width: 52px; height: 52px; border-radius: 50%; border: none; background: rgba(255,255,255,0.16); color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; z-index: 2;}
-#mosaic-stage { position: relative; touch-action: none; line-height: 0;}
-#mosaic-canvas { max-width: 94vw; max-height: 58vh; border-radius: var(--radius-s);}
+#mosaic-stage { position: relative; touch-action: none; line-height: 0; margin-top: auto; flex: 0 0 auto;}
+#mosaic-canvas { max-width: 94vw; max-height: calc(100dvh - 290px); border-radius: var(--radius-s);}
 .mosaic-region { position: absolute; border: 2px dashed #fff; cursor: move; box-sizing: border-box;}
 .mosaic-region.circle { border-radius: 50%;}
 .mosaic-region.selected { border: 2px solid var(--accent-color);}
 .mosaic-handle { position: absolute; right: -14px; bottom: -14px; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 2px solid #888; cursor: nwse-resize; box-sizing: border-box;}
 .mosaic-add-row { display: flex; gap: 10px;}
 .mosaic-add-row button { flex: 1; padding: 9px; border: none; border-radius: var(--radius-m); font-size: 0.85rem; cursor: pointer;}
-#mosaic-controls { width: min(94vw, 520px); display: flex; flex-direction: column; gap: 10px;}
+#mosaic-controls { width: min(94vw, 520px); display: flex; flex-direction: column; gap: 10px; margin-bottom: auto; flex: 0 0 auto;}
 .mosaic-strength-row { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 0.85rem;}
 .mosaic-mode-row { display: flex; gap: 8px;}
 .mosaic-mode-btn { flex: 1; background: #334155; color: #f8fafc; border: 1px solid #475569; padding: 7px 0; border-radius: var(--radius-m); cursor: pointer; font-size: 0.85rem; margin: 0; width: auto;}
@@ -506,7 +505,7 @@ flex-shrink: 0;
 .mosaic-sub-btn { background: rgba(255,255,255,0.16); color: #fff;}
 .mosaic-ok-btn { background: var(--accent-color); color: #fff; font-weight: bold;}
 .chat-img { max-width: 100%; max-height: 200px; border-radius: 8px; margin-top: 6px; cursor: pointer; user-select: none; -webkit-user-drag: none; display: block;}
-.chat-img-poster-thumb { width: auto; height: 200px; max-width: 100%; border-radius: 8px; margin-top: 6px; image-rendering: pixelated; border: 1px dashed #94a3b8; opacity: 0.85; display: block;}
+.chat-img-poster-thumb { width: auto; height: 200px; max-width: 100%; border-radius: 8px; margin-top: 6px; image-rendering: pixelated; border: 1px dashed #94a3b8; opacity: 0.85; display: block; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none;}
 .expired-img-note { font-size: 0.75rem; color: #f87171; font-style: italic; margin-top: 4px;}
 .poster-only-note { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;}
 .message-timestamp { font-size: 0.75rem; color: var(--text-muted); line-height: 1.2; white-space: nowrap;}
@@ -531,7 +530,6 @@ flex-shrink: 0;
 #file-pick-btn { border: none; width: 76px;}
 .input-row textarea { margin: 0; min-height: 46px;}
 .input-row button { margin: 0; width: 52px; height: 46px; padding: 0; flex-shrink: 0; line-height: 1.15;}
-.security-disclaimer { font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; margin-top: 2px; padding: 0 2px;}
 #full-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px); z-index: 9999; display: none; justify-content: center; align-items: center;}
 .toast-message { background: #ef4444; color: white; padding: 14px 28px; border-radius: var(--radius-l); font-weight: bold; font-size: 1rem; text-align: center;}
 .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.75); z-index: 10000; display: none; justify-content: center; align-items: center;}
@@ -637,26 +635,17 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 </div>
 </div>
 </div>
-<div id="members-modal" class="modal-overlay">
-<div class="modal-box">
-<h3>参加メンバー</h3>
-<div id="members-list" class="modal-member-list"></div>
-<div class="modal-actions"><button type="button" class="btn-secondary" onclick="closeMembersModal()">閉じる</button></div>
-</div>
-</div>
 <div class="container">
 <div class="header">
 <div class="header-top">
 <button type="button" class="home-btn" onclick="goHome()" aria-label="トップへ">🏠</button>
 <span class="room-name" id="header-room-name">SimpleChatee</span>
-<button type="button" class="header-copy-btn" id="header-copy-btn" onclick="copyRoomLink()" style="display:none;">🔗コピー</button>
-<button type="button" class="img-help-btn" id="img-help-btn" onclick="openImageHelp()">画像投稿の使い方</button>
-<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.49</span>
+<span class="member-count-label" id="member-count" style="display:none;"><span id="member-count-text"></span></span>
+<button type="button" class="img-help-btn" id="img-help-btn" onclick="openImageHelp()">使い方</button>
+<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.50</span>
 </div>
 <div class="header-members" id="header-room-id-container" style="display:none;">
-<div class="member-block">
-<button type="button" class="member-chip" id="member-count" onclick="openMembersModal()"><span class="member-chip-text" id="member-count-text"></span></button>
-</div>
+<div class="header-disclaimer">🌀その場でモザイク選んで投稿可能<br>🔒E2E暗号化で管理者も内容閲覧不可<br>🔒画像は表示時間経過後に完全削除</div>
 <div class="btn-action-group" id="room-action-container">
 <button type="button" id="btn-delete-room" class="btn-host-action" onclick="deleteRoom()">部屋<br>削除</button>
 <button type="button" id="btn-kick" class="btn-host-action btn-kick" onclick="openKickModal()">強制<br>退室</button>
@@ -666,8 +655,8 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 </div>
 <div id="qr-panel" style="display:none;">
 <button type="button" id="qr-close" onclick="closeRoomQr()">✕</button>
-<div id="qr-code" ondblclick="toggleQrSpecs()"></div>
-<div id="qr-specs" style="display:none;" ondblclick="toggleQrSpecs()">
+<div id="qr-code" onclick="qrDoubleTap()"></div>
+<div id="qr-specs" style="display:none;" onclick="qrDoubleTap()">
 <div class="qr-specs-title">裏仕様</div>
 ・Ctrl+投稿：5秒後エラー→その5秒後再投稿（設定はモーダルで選択）<br>
 ・Alt+投稿：切り替え先画像を裏で先読み<br>
@@ -818,7 +807,6 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <textarea id="msg-input" placeholder="メッセージを入力..." oninput="handleTyping()" onkeydown="onKeyDown(event)"></textarea>
 <button type="button" onclick="sendMessage()">送<br>信</button>
 </div>
-<div class="security-disclaimer">🌀モザイク投稿は場所と強さを選んで投稿可能です<br>🔒 チャット内容はE2E暗号化で管理者も閲覧不可です<br>🔒画像は表示時間経過後にサーバーからも削除されます</div>
 </div>
 </div>
 </div>
@@ -931,53 +919,16 @@ const full = name || 'SimpleChatee';
 el.textContent = truncateLabel(full, 14);
 el.title = full;
 }
-/* Ver.2.3.40: メンバー名はヘッダーに並べず保持だけし、チップのタップで閲覧専用モーダルに出す */
-/* Ver.2.3.41: チップには名前も出す (各名前は最大5文字まで)。フルネームはモーダル側で見る */
-function truncateChipName(name) {
-return [...String(name == null? '': name)].slice(0, 5).join('');
-}
+/* Ver.2.3.50: ヘッダーには人数だけ「入室中1/3」(名前・一覧は廃止。ユーザーの決定) */
 function renderMemberChip() {
 const textEl = document.getElementById('member-count-text');
-const chipEl = document.getElementById('member-count');
-if (!textEl && !chipEl) return;
-const names = currentMemberNames.map(truncateChipName).filter(function(n) { return n.length > 0; });
-let text = '入室中：';
-if (names.length) text += names.join(' ') + ' ';
-text += currentMemberCount + '/' + currentMemberMax + '人';
-if (textEl) textEl.textContent = text;
-else chipEl.innerText = text;
+if (!textEl) return;
+textEl.textContent = '入室中' + currentMemberCount + '/' + currentMemberMax;
 }
 function renderMemberNames(names) {
 currentMemberNames = Array.isArray(names)? names.slice(): [];
-renderMembersList();
 renderMemberChip();
 }
-function renderMembersList() {
-const el = document.getElementById('members-list');
-if (!el) return;
-el.innerHTML = '';
-if (!currentMemberNames.length) {
-const empty = document.createElement('div');
-empty.className = 'modal-member-item';
-empty.textContent = '参加者がいません';
-el.appendChild(empty);
-return;
-}
-currentMemberNames.forEach(function(n) {
-const item = document.createElement('div');
-item.className = 'modal-member-item';
-const span = document.createElement('span');
-span.textContent = n;
-item.appendChild(span);
-el.appendChild(item);
-});
-}
-function openMembersModal() {
-if (!currentRoomId) return;
-renderMembersList();
-document.getElementById('members-modal').classList.add('active');
-}
-function closeMembersModal() { closeModalWithAnim(document.getElementById('members-modal')); }
 /* Ver.2.3.40: モーダル退場 (150ms) 用の共通処理 */
 function closeModalWithAnim(overlay) {
 if (!overlay || !overlay.classList.contains('active')) return;
@@ -1182,7 +1133,6 @@ currentImageDisplaySeconds = res.imageDisplaySeconds || 5;
 if (typeof res.thumbQuality === 'number') currentThumbQuality = res.thumbQuality;
 isPublicRoom = true;
 setupChatView(currentRoomId, currentRoomName, res.messages || [], currentMaxMembers, currentImageDisplaySeconds, res.members || []);
-document.getElementById('header-copy-btn').style.display = 'none';
 document.getElementById('btn-delete-room').style.display = 'none';
 document.getElementById('btn-kick').style.display = 'none';
 window.history.pushState({}, '', '/');
@@ -1644,7 +1594,7 @@ isPublicRoom = false;
 window.history.pushState({}, '', '/');
 window.location.hash = '';
 setRoomTitle('SimpleChatee');
-document.getElementById('header-copy-btn').style.display = 'none';
+document.getElementById('member-count').style.display = 'none';
 document.getElementById('header-room-id-container').style.display = 'none';
 const mcTextEl = document.getElementById('member-count-text');
 if (mcTextEl) mcTextEl.textContent = '';
@@ -1814,7 +1764,7 @@ if (qlabel0) qlabel0.style.display = isHost? '': 'none';
 noteActivity();
 setRoomTitle(currentRoomName);
 setPostMode('photo');
-document.getElementById('header-copy-btn').style.display = (isPublicRoom || roomId === PUBLIC_ROOM_ID)? 'none': 'inline-flex';
+document.getElementById('member-count').style.display = 'inline-flex';
 document.getElementById('header-room-id-container').style.display = 'flex';
 document.getElementById('display-time-control').style.display = (isPublicRoom || roomId === PUBLIC_ROOM_ID)? 'none': 'flex';
 const fileBtn = document.querySelector('.file-btn');
@@ -1893,18 +1843,6 @@ else renderSingleMessage(msg, true);
 if (roomId !== PUBLIC_ROOM_ID) openIntroModal();
 }
 
-/* Ver.2.2.0: 短縮リンク '/部屋ID#鍵'（旧 '?r=部屋ID&s=ランダム#k=鍵' から14文字短縮） */
-function copyRoomLink() {
-if (isPublicRoom || currentRoomId === PUBLIC_ROOM_ID) return;
-const fallbackUrl = window.location.origin + buildRoomUrl(currentRoomId, currentKey);
-socket.emit('get_short_link', { roomId: currentRoomId, key: currentKey }, function(res) {
-const url = (res && res.success && res.code)? window.location.origin + '/s/' + res.code: fallbackUrl;
-navigator.clipboard.writeText(url).then(function() {
-alert('ショートURLをコピーしました！');
-}).catch(function() { prompt('このリンクをコピーしてください', url);});
-});
-}
-
 /* Ver.2.3.8: バージョン名タップで部屋QRを右上に表示 (押した本人だけ・完全ローカル動作)。
    QR生成は同梱ライブラリで端末内処理し、招待URL (鍵を含む) を外部へ送らない。 */
 function buildRoomQrUrl() {
@@ -1913,7 +1851,16 @@ if (currentRoomId) return window.location.origin + '/' + currentRoomId;
 return window.location.origin + '/';
 }
 let qrRequestSeq = 0;
+/* Ver.2.3.50: ページ内画像のドラッグ開始を禁止 (粗サムネ長押しドラッグで
+   ドロップ投稿モードに入ってしまう問題の対策。外部ファイルのドロップは影響なし) */
+document.addEventListener('dragstart', function(e) { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); });
 /* Ver.2.3.49: QR画像ダブルクリックで裏仕様一覧 (操作した本人だけ・ローカル表示) */
+let qrLastTapAt = 0;
+function qrDoubleTap() {
+const now = Date.now();
+if (now - qrLastTapAt < 350) { qrLastTapAt = 0; toggleQrSpecs(); }
+else qrLastTapAt = now;
+}
 function toggleQrSpecs() {
 const specs = document.getElementById('qr-specs');
 const showSpecs = specs.style.display === 'none';
