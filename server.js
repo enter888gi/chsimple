@@ -322,11 +322,13 @@ html, body { height: 100%; touch-action: manipulation;}
 body { background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 0; overflow: hidden;}
 .container { position: fixed; top: 0; left: 0; right: 0; margin: 0 auto; width: 100%; max-width: 560px; background: var(--card-bg); overflow: hidden; display: flex; flex-direction: column; height: 100%; min-height: 0;}
 .header { padding: 6px 8px 6px; border-bottom: 1px solid var(--border-color); background: #111827; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;}
-.header-top { display: flex; align-items: center; gap: 6px; min-width: 0;}
+.header-top { display: flex; align-items: flex-start; gap: 8px; min-width: 0;}
+.header-left { display: flex; flex-direction: column; flex-shrink: 0; min-width: 0;}
+.header-title-row { display: flex; align-items: center; gap: 4px; min-width: 0;}
 .home-btn { width: 28px; height: 28px; margin: 0; padding: 0; border: none; border-radius: var(--radius-s); background: transparent; color: var(--text-color); font-size: 1rem; cursor: pointer; flex-shrink: 0; position: relative;}
 .home-btn::after { content: ''; position: absolute; inset: -8px;}
 .header.room-name { color: var(--accent-color); font-weight: bold; cursor: default; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: 0.95rem; max-width: 14em; min-width: 0; flex: 0 1 auto;}
-.version-tag { font-size: 0.58rem; color: #64748b; flex-shrink: 0; margin-left: auto; cursor: pointer; padding: 9px 6px 9px 14px;}
+.version-tag { font-size: 0.58rem; color: #64748b; cursor: pointer; padding: 3px 8px 3px 6px; align-self: flex-start;}
 #qr-panel { position: fixed; right: 10px; z-index: 9000; background: #f8fafc; padding: 12px 12px 10px; border-radius: var(--radius-l); box-shadow: 0 8px 24px rgba(0,0,0,0.45); text-align: center; width: 204px;}
 #qr-panel svg { width: 180px; height: 180px; display: block;}
 #qr-code { touch-action: manipulation; cursor: pointer;}
@@ -335,12 +337,10 @@ body { background-color: var(--bg-color); color: var(--text-color); margin: 0; p
 #qr-close { position: absolute; top: 4px; right: 6px; width: auto; margin: 0; padding: 2px 7px; background: transparent; border: none; color: #475569; font-size: 0.85rem; cursor: pointer;}
 #qr-caption { color: #0f172a; font-size: 0.78rem; font-weight: bold; margin-top: 6px;}
 #qr-url { color: #64748b; font-size: 0.58rem; word-break: break-all; margin-top: 2px; line-height: 1.3;}
-.header-members { display: flex; align-items: flex-start; gap: 6px; min-width: 0;}
-.member-block { flex: 1; min-width: 0;}
-.member-count-label { background: #334155; color: #e2e8f0; border-radius: 999px; padding: 6px 12px; font-size: 0.75rem; line-height: 1.25; white-space: nowrap; flex-shrink: 0; min-height: 32px; display: inline-flex; align-items: center; box-sizing: border-box;}
-.header-disclaimer { flex: 1; min-width: 0; font-size: 0.72rem; line-height: 1.55; color: var(--text-muted); padding: 2px;}
-.btn-action-group { display: flex; gap: 2px; flex-shrink: 0; align-items: stretch; margin-left: auto;}
-.btn-leave,.btn-host-action { width: 40px; min-width: 40px; min-height: 36px; margin: 0; padding: 6px 2px; border: none; border-radius: var(--radius-s); color: white; font-size: 0.68rem; font-weight: bold; line-height: 1.15; cursor: pointer; text-align: center;}
+.header-actions { display: flex; align-items: center; gap: 5px; min-width: 0;}
+.member-count-label { background: #334155; color: #e2e8f0; border-radius: 999px; padding: 4px 10px; font-size: 0.72rem; line-height: 1.25; white-space: nowrap; flex-shrink: 0; margin-left: auto; display: inline-flex; align-items: center; box-sizing: border-box;}
+.header-disclaimer { flex: 1; min-width: 0; font-size: 0.64rem; line-height: 1.45; color: var(--text-muted); text-align: right; padding-top: 2px;}
+.btn-leave,.btn-host-action { width: auto; min-width: 0; min-height: 0; margin: 0; padding: 5px 8px; border: none; border-radius: var(--radius-s); color: white; font-size: 0.72rem; font-weight: bold; line-height: 1.2; cursor: pointer; text-align: center; white-space: nowrap;}
 .btn-leave { background: #64748b; display: inline-flex; align-items: center; justify-content: center;}
 .btn-host-action { background: #ef4444; display: none; align-items: center; justify-content: center;}
 .btn-kick { background: #f59e0b; color: #111827;}
@@ -474,7 +474,7 @@ flex-shrink: 0;
 .mosaic-mode-row { display: flex; gap: 8px;}
 .mosaic-mode-btn { flex: 1; background: #334155; color: #f8fafc; border: 1px solid #475569; padding: 7px 0; border-radius: var(--radius-m); cursor: pointer; font-size: 0.85rem; margin: 0; width: auto;}
 .mosaic-mode-btn.active { background: #38bdf8; color: #082f49; border-color: #38bdf8; font-weight: 700;}
-.img-help-btn { background: #334155; color: #e2e8f0; border: 1px solid #475569; padding: 8px 14px; border-radius: var(--radius-l); cursor: pointer; font-size: 0.75rem; line-height: 1.3; width: auto; margin: 0; min-height: 36px;}
+.img-help-btn { background: #334155; color: #e2e8f0; border: 1px solid #475569; padding: 3px 9px; border-radius: var(--radius-s); cursor: pointer; font-size: 0.85rem; line-height: 1.25; width: auto; margin: 0; min-height: 0; flex-shrink: 0;}
 #img-help-modal { position: fixed; inset: 0; background: rgba(10, 10, 14, 0.85); z-index: 450; display: none; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;}
 .img-help-card { position: relative; background: #1e293b; color: #f1f5f9; border-radius: var(--radius-l); padding: 20px 18px; max-width: 520px; width: 100%; max-height: 85vh; overflow-y: auto; box-sizing: border-box;}
 .img-help-close { position: absolute; top: 8px; right: 8px; background: #334155; color: #fff; border: none; width: 34px; height: 34px; border-radius: 50%; font-size: 1rem; cursor: pointer; margin: 0;}
@@ -638,19 +638,21 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <div class="container">
 <div class="header">
 <div class="header-top">
+<div class="header-left">
+<div class="header-title-row">
 <button type="button" class="home-btn" onclick="goHome()" aria-label="トップへ">🏠</button>
 <span class="room-name" id="header-room-name">SimpleChatee</span>
+</div>
+<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.51</span>
+</div>
+<div class="header-disclaimer" id="header-disclaimer" style="display:none;">🌀その場でモザイク投稿&amp;画像は時間で完全削除<br>🔒E2E暗号化で管理者も内容閲覧不可</div>
+</div>
+<div class="header-actions" id="header-room-id-container" style="display:none;">
+<button type="button" id="btn-delete-room" class="btn-host-action" onclick="deleteRoom()">部屋削除</button>
+<button type="button" id="btn-kick" class="btn-host-action btn-kick" onclick="openKickModal()">強制退室</button>
+<button type="button" class="btn-leave" onclick="leaveRoom()">退室する</button>
 <span class="member-count-label" id="member-count" style="display:none;"><span id="member-count-text"></span></span>
-<button type="button" class="img-help-btn" id="img-help-btn" onclick="openImageHelp()">使い方</button>
-<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.50</span>
-</div>
-<div class="header-members" id="header-room-id-container" style="display:none;">
-<div class="header-disclaimer">🌀その場でモザイク選んで投稿可能<br>🔒E2E暗号化で管理者も内容閲覧不可<br>🔒画像は表示時間経過後に完全削除</div>
-<div class="btn-action-group" id="room-action-container">
-<button type="button" id="btn-delete-room" class="btn-host-action" onclick="deleteRoom()">部屋<br>削除</button>
-<button type="button" id="btn-kick" class="btn-host-action btn-kick" onclick="openKickModal()">強制<br>退室</button>
-<button type="button" class="btn-leave" onclick="leaveRoom()">退室<br>する</button>
-</div>
+<button type="button" class="img-help-btn" id="img-help-btn" onclick="openImageHelp()" aria-label="使い方">💡</button>
 </div>
 </div>
 <div id="qr-panel" style="display:none;">
@@ -1596,6 +1598,7 @@ window.location.hash = '';
 setRoomTitle('SimpleChatee');
 document.getElementById('member-count').style.display = 'none';
 document.getElementById('header-room-id-container').style.display = 'none';
+document.getElementById('header-disclaimer').style.display = 'none';
 const mcTextEl = document.getElementById('member-count-text');
 if (mcTextEl) mcTextEl.textContent = '';
 currentMemberCount = 0;
@@ -1766,6 +1769,7 @@ setRoomTitle(currentRoomName);
 setPostMode('photo');
 document.getElementById('member-count').style.display = 'inline-flex';
 document.getElementById('header-room-id-container').style.display = 'flex';
+document.getElementById('header-disclaimer').style.display = 'block';
 document.getElementById('display-time-control').style.display = (isPublicRoom || roomId === PUBLIC_ROOM_ID)? 'none': 'flex';
 const fileBtn = document.querySelector('.file-btn');
 if (fileBtn) fileBtn.style.display = (isPublicRoom || roomId === PUBLIC_ROOM_ID)? 'none': 'flex';
