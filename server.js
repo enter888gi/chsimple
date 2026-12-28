@@ -589,6 +589,17 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <body>
 <div id="full-overlay"><div class="toast-message" id="toast-text">現在満員です</div></div>
 <div id="soft-toast" class="soft-toast">右クリックできません</div>
+<div id="repost-modal">
+<div class="repost-card">
+<div class="repost-text">5秒後にエラーメッセージ<br>その後5秒後に</div>
+<label class="repost-option"><input type="radio" name="repost-mode" value="same" checked>今回の設定そのままで再投稿</label>
+<label class="repost-option"><input type="radio" name="repost-mode" value="hour">1時間でそのまま再投稿</label>
+<div class="repost-actions">
+<button type="button" id="repost-cancel-btn" onclick="closeRepostModal()">キャンセル</button>
+<button type="button" id="repost-ok-btn" onclick="confirmRepostPost()">投稿する</button>
+</div>
+</div>
+</div>
 <div id="mosaic-modal">
 <button type="button" id="mosaic-close" onclick="closeMosaicEditor()">✕</button>
 <div id="mosaic-stage">
@@ -643,7 +654,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <button type="button" class="home-btn" onclick="goHome()" aria-label="トップへ">🏠</button>
 <span class="room-name" id="header-room-name">SimpleChatee</span>
 </div>
-<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.53</span>
+<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.54</span>
 </div>
 <div class="header-disclaimer" id="header-disclaimer" style="display:none;">🌀その場でモザイク投稿&amp;画像は時間で完全削除<br>🔒E2E暗号化で管理者も内容閲覧不可</div>
 </div>
@@ -752,17 +763,6 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <li>招待された人しか入れません</li>
 </ul>
 <button type="button" id="intro-start-btn" onclick="closeIntroModal()" style="visibility:hidden;">はじめる</button>
-</div>
-</div>
-<div id="repost-modal">
-<div class="repost-card">
-<div class="repost-text">5秒後にエラーメッセージ<br>その後5秒後に</div>
-<label class="repost-option"><input type="radio" name="repost-mode" value="same" checked>今回の設定そのままで再投稿</label>
-<label class="repost-option"><input type="radio" name="repost-mode" value="hour">1時間でそのまま再投稿</label>
-<div class="repost-actions">
-<button type="button" id="repost-cancel-btn" onclick="closeRepostModal()">キャンセル</button>
-<button type="button" id="repost-ok-btn" onclick="confirmRepostPost()">投稿する</button>
-</div>
 </div>
 </div>
 <div id="view-chat" class="view">
