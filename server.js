@@ -548,6 +548,7 @@ flex-shrink: 0;
 #image-modal-img { max-width: 100vw; max-height: 100vh; object-fit: contain; border-radius: var(--radius-s); user-select: none; -webkit-user-drag: none;}
 #image-modal-close { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(248,250,252,0.95); color: #0f172a; font-size: 1.4rem; font-weight: bold; cursor: pointer; z-index: 10002; margin: 0;}
 #image-modal-note { color: var(--text-muted); font-size: 0.75rem; margin-top: 8px; text-align: center;}
+#reconnect-banner { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: rgba(180,83,9,0.95); color: #fff; padding: 6px 16px; border-radius: 999px; font-size: 0.8rem; font-weight: bold; z-index: 10004; display: none; pointer-events: none;}
 .soft-toast { position: fixed; bottom: calc(24px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: rgba(30,41,59,0.92); color: #e2e8f0; padding: 8px 16px; border-radius: var(--radius-m); font-size: 0.8rem; z-index: 10003; opacity: 0; transition: opacity 0.2s; pointer-events: none;}
 .soft-toast.show { opacity: 1;}
 /* Ver.2.3.40: UI/UX改善 (モックで承認された13項目) */
@@ -589,6 +590,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <body>
 <div id="full-overlay"><div class="toast-message" id="toast-text">現在満員です</div></div>
 <div id="soft-toast" class="soft-toast">右クリックできません</div>
+<div id="reconnect-banner">再接続中…</div>
 <div id="repost-modal">
 <div class="repost-card">
 <div class="repost-text">5秒後にエラーメッセージ<br>その後5秒後に</div>
@@ -654,7 +656,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <button type="button" class="home-btn" onclick="goHome()" aria-label="トップへ">🏠</button>
 <span class="room-name" id="header-room-name">SimpleChatee</span>
 </div>
-<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.54</span>
+<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.55</span>
 </div>
 <div class="header-disclaimer" id="header-disclaimer" style="display:none;">🌀その場でモザイク投稿&amp;画像は時間で完全削除<br>🔒E2E暗号化で管理者も内容閲覧不可</div>
 </div>
@@ -1138,6 +1140,7 @@ isPublicRoom = false;
 });
 }
 socket.on('connect', function() {
+showReconnectBanner(false);
 flushClientLogs();
 clientLog('connect', '');
 if (autoJoinPending && currentRoomId && currentKey && myNickname) {
@@ -1154,18 +1157,51 @@ socket.emit('rejoin_room', { roomId: currentRoomId, sessionId: userSessionId, ni
 if (isHost) startKeepAlive();
 }
 });
-socket.on('disconnect', function(reason) { clientLog('disconnect', String(reason || '')); stopKeepAlive();});
-socket.on('connect_error', function() { clientLog('connect_error', ''); });
+socket.on('disconnect', function(reason) { clientLog('disconnect', String(reason || '')); stopKeepAlive(); showReconnectBanner(true);});
+socket.on('connect_error', function() { clientLog('connect_error', ''); showReconnectBanner(true);});
 try {
 socket.io.on('reconnect_attempt', function(n) { clientLog('reconnect_attempt', 'n=' + n); });
 socket.io.on('reconnect', function(n) { clientLog('reconnect', 'n=' + n); });
 } catch (e) {}
+/* Ver.2.3.55: 接続ウォッチドッグ。スマホで接続が死んでもブラウザが
+   気づかず「部屋に居るのに送れない」状態になるのを防ぐ。定期pingに
+   応答がなければ強制再接続 (connect時の再入室処理に乗る)。
+   切れている間は「再接続中…」を表示する (ユーザーの決定) */
+function showReconnectBanner(show) {
+const el = document.getElementById('reconnect-banner');
+if (el) el.style.display = (show && currentRoomId)? 'block': 'none';
+}
+let wdPingInFlight = false;
+function watchdogCheck(timeoutMs) {
+if (!currentRoomId) { showReconnectBanner(false); return; }
+if (!socket.connected) { showReconnectBanner(true); try { socket.connect(); } catch (e) {} return; }
+if (wdPingInFlight) return;
+wdPingInFlight = true;
+let answered = false;
+const timer = setTimeout(function() {
+if (answered) return;
+wdPingInFlight = false;
+clientLog('watchdog_timeout', '');
+showReconnectBanner(true);
+try { socket.disconnect(); } catch (e) {}
+try { socket.connect(); } catch (e) {}
+}, timeoutMs || 5000);
+try {
+socket.emit('wd_ping', {}, function() {
+answered = true;
+wdPingInFlight = false;
+clearTimeout(timer);
+showReconnectBanner(false);
+});
+} catch (e) { wdPingInFlight = false; clearTimeout(timer); }
+}
+setInterval(function() { watchdogCheck(5000); }, 15000);
 document.addEventListener('visibilitychange', function() {
 if (document.hidden) clientLog('visibility_hidden', '');
-else { clientLog('visibility_visible', ''); if (!socket.connected) { try { socket.connect(); } catch (e) {} } }
+else { clientLog('visibility_visible', ''); watchdogCheck(3000); }
 });
 window.addEventListener('pagehide', function() { clientLog('pagehide', ''); });
-window.addEventListener('pageshow', function() { clientLog('pageshow', ''); });
+window.addEventListener('pageshow', function() { clientLog('pageshow', ''); watchdogCheck(3000); });
 socket.on('room_state_sync', function(data) {
 if (!data || data.roomId!== currentRoomId) return;
 updateMemberCount(data.count, data.maxMembers, data.members);
@@ -3047,6 +3083,7 @@ members: active.map(m => m.nickname), imageDisplaySeconds: room.imageDisplaySeco
 });
 }
 socket.on('keep_alive', () => {});
+socket.on('wd_ping', (data, callback) => { safeCallback(callback, { ok: true});});
 
 socket.on('get_room_info', ({ roomId}, callback) => {
 const room = rooms[roomId];
