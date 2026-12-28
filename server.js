@@ -60,7 +60,7 @@ function emitMemberCountGlobal(roomId) {
 const room = rooms[roomId];
 if (!room) return;
 const active = getActiveMembers(room);
-io.to(roomId).emit('update_members', { count: active.length, maxMembers: room.maxMembers, members: active.map(m => m.nickname) });
+io.to(roomId).emit('update_members', { count: active.length, maxMembers: room.maxMembers, members: active.map(m => m.nickname), awayCount: active.filter(m => m.awaySince).length });
 }
 function scheduleMemberOffline(roomId, sessionId, socketId) {
 cancelPendingOffline(roomId, sessionId);
@@ -656,7 +656,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <button type="button" class="home-btn" onclick="goHome()" aria-label="トップへ">🏠</button>
 <span class="room-name" id="header-room-name">SimpleChatee</span>
 </div>
-<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.55</span>
+<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.56</span>
 </div>
 <div class="header-disclaimer" id="header-disclaimer" style="display:none;">🌀その場でモザイク投稿&amp;画像は時間で完全削除<br>🔒E2E暗号化で管理者も内容閲覧不可</div>
 </div>
@@ -921,10 +921,11 @@ el.textContent = truncateLabel(full, 14);
 el.title = full;
 }
 /* Ver.2.3.50: ヘッダーには人数だけ「入室中1/3」(名前・一覧は廃止。ユーザーの決定) */
+let currentAwayCount = 0;
 function renderMemberChip() {
 const textEl = document.getElementById('member-count-text');
 if (!textEl) return;
-textEl.textContent = '入室中' + currentMemberCount + '/' + currentMemberMax;
+textEl.textContent = '入室中' + currentMemberCount + '/' + currentMemberMax + (currentAwayCount > 0? '（離席中' + currentAwayCount + '）': '');
 }
 function renderMemberNames(names) {
 currentMemberNames = Array.isArray(names)? names.slice(): [];
@@ -1154,7 +1155,7 @@ goHome(true);
 return;
 }
 socket.emit('rejoin_room', { roomId: currentRoomId, sessionId: userSessionId, nickname: myNickname});
-if (isHost) startKeepAlive();
+startKeepAlive();
 }
 });
 socket.on('disconnect', function(reason) { clientLog('disconnect', String(reason || '')); stopKeepAlive(); showReconnectBanner(true);});
@@ -1204,7 +1205,7 @@ window.addEventListener('pagehide', function() { clientLog('pagehide', ''); });
 window.addEventListener('pageshow', function() { clientLog('pageshow', ''); watchdogCheck(3000); });
 socket.on('room_state_sync', function(data) {
 if (!data || data.roomId!== currentRoomId) return;
-updateMemberCount(data.count, data.maxMembers, data.members);
+updateMemberCount(data.count, data.maxMembers, data.members, data.awayCount);
 if (typeof data.imageDisplaySeconds === 'number') {
 currentImageDisplaySeconds = data.imageDisplaySeconds;
 const sel = document.getElementById('image-display-select');
@@ -1248,7 +1249,7 @@ if (el) el.remove();
 });
 socket.on('update_members', function(data) {
 if (!data) return;
-updateMemberCount(data.count, data.maxMembers, data.members);
+updateMemberCount(data.count, data.maxMembers, data.members, data.awayCount);
 });
 socket.on('image_display_changed', function(data) {
 if (!data) return;
@@ -1636,9 +1637,10 @@ document.getElementById('display-time-control').style.display = 'none';
 renderSavedRoomsList();
 showView('view-home');
 }
-function updateMemberCount(count, maxMembers, members) {
+function updateMemberCount(count, maxMembers, members, awayCount) {
 const el = document.getElementById('member-count');
 if (!el) return;
+if (typeof awayCount === 'number') currentAwayCount = Math.max(0, awayCount);
 currentMemberCount = Math.max(0, Number(count) || 0);
 currentMemberMax = maxMembers || currentMaxMembers || 3;
 if (Array.isArray(members)) renderMemberNames(members);
@@ -1722,7 +1724,7 @@ currentImageDisplaySeconds = res.imageDisplaySeconds || 5;
 if (typeof res.thumbQuality === 'number') currentThumbQuality = res.thumbQuality;
 saveRoomToStorage(currentRoomId, currentRoomName, myNickname, currentKey, isHost);
 setupChatView(currentRoomId, currentRoomName, res.messages || [], currentMaxMembers, currentImageDisplaySeconds, res.members || []);
-if (isHost) startKeepAlive();
+startKeepAlive();
 window.history.pushState({}, '', buildRoomUrl(currentRoomId, currentKey));
 } else if (res.full) showToast('現在満員です', function() { goHome(true);});
 else if (res.exists === false) {
@@ -2031,10 +2033,9 @@ socket.emit('change_thumb_quality', { roomId: currentRoomId, quality: q });
 }
 function startKeepAlive() {
 stopKeepAlive();
-if (!isHost) return;
 lastChatActivityAt = Date.now();
 keepAliveTimer = setInterval(function() {
-if (!socket.connected ||!currentRoomId ||!isHost) return;
+if (!socket.connected ||!currentRoomId) return;
 if (Date.now() - lastChatActivityAt >= 5 * 60 * 1000) {
 socket.emit('keep_alive', { roomId: currentRoomId});
 fetch('/api/ping').catch(function() {});
@@ -3079,7 +3080,7 @@ try { syncBytes = JSON.stringify(syncMessages).length; } catch (e) {}
 logEvent('room_state_sync', { room: roomId, sid: shortId(targetSocket.data.sessionId), messages: syncMessages.length, totalMessages: room.messages.length, bytes: syncBytes });
 targetSocket.emit('room_state_sync', {
 roomId: roomId, roomName: room.name, count: active.length, maxMembers: room.maxMembers,
-members: active.map(m => m.nickname), imageDisplaySeconds: room.imageDisplaySeconds, thumbQuality: (typeof room.thumbQuality === 'number')? room.thumbQuality: 0.8, messages: syncMessages
+members: active.map(m => m.nickname), awayCount: active.filter(m => m.awaySince).length, imageDisplaySeconds: room.imageDisplaySeconds, thumbQuality: (typeof room.thumbQuality === 'number')? room.thumbQuality: 0.8, messages: syncMessages
 });
 }
 socket.on('keep_alive', () => {});
@@ -3123,7 +3124,7 @@ return;
 }
 room.lastActivityAt = Date.now();
 syncRoomToSocket(socket, roomId);
-if (beforeCount !== getActiveMembers(room).length || beforeNames !== getMemberNames(room).join('|')) emitMemberCount(roomId);
+if (wasAway || beforeCount !== getActiveMembers(room).length || beforeNames !== getMemberNames(room).join('|')) emitMemberCount(roomId);
 });
 
 socket.on('create_room', (data, callback) => {
@@ -3583,6 +3584,7 @@ if (!member) { logEvent('disconnect_stale_socket', { room: roomId, sid: shortId(
 /* Ver.2.3.0: 即退室にせず90秒の復帰猶予に入る。この間は人数も名前も変わらない */
 member.awaySince = Date.now();
 scheduleMemberOffline(roomId, member.sessionId, socket.id);
+emitMemberCountGlobal(roomId);
 logEvent('member_away_grace_started', { room: roomId, sid: shortId(member.sessionId), reason: reason, graceSec: DISCONNECT_GRACE_MS / 1000, count: getActiveMembers(room).length });
 });
 });
