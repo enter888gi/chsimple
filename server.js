@@ -461,6 +461,8 @@ flex-shrink: 0;
 #mosaic-close { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 14px; width: 52px; height: 52px; border-radius: 50%; border: none; background: rgba(255,255,255,0.16); color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; z-index: 2;}
 #mosaic-stage { position: relative; touch-action: none; line-height: 0; margin-top: auto; flex: 0 0 auto;}
 #mosaic-canvas { max-width: 94vw; max-height: calc(100dvh - 290px); border-radius: var(--radius-s);}
+#repost-dot { position: absolute; left: 8px; bottom: 8px; width: 14px; height: 14px; border-radius: 50%; border: none; background: rgba(255,255,255,0.22); cursor: pointer; padding: 0; margin: 0; z-index: 3;}
+#repost-dot.on { background: var(--accent-color);}
 .mosaic-region { position: absolute; border: 2px dashed #fff; cursor: move; box-sizing: border-box;}
 .mosaic-region.circle { border-radius: 50%;}
 .mosaic-region.selected { border: 2px solid var(--accent-color);}
@@ -487,7 +489,7 @@ flex-shrink: 0;
 .intro-list { margin: 0 0 24px; padding-left: 1.3em; font-size: 1.2rem; line-height: 2; font-weight: 600;}
 #intro-start-btn { width: 100%; background: var(--accent-color); color: #fff; border: none; border-radius: var(--radius-l); padding: 16px; font-size: 1.15rem; font-weight: 700; cursor: pointer; margin: 0;}
 /* Ver.2.3.48: Ctrl+投稿の再投稿設定モーダル (投稿者にだけ表示) */
-#repost-modal { position: fixed; inset: 0; background: rgba(10, 10, 14, 0.88); z-index: 470; display: none; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;}
+#repost-modal { position: fixed; inset: 0; background: rgba(10, 10, 14, 0.88); z-index: 9990; display: none; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;}
 .repost-card { position: relative; background: #1e293b; color: #f1f5f9; border-radius: var(--radius-l); padding: 24px 22px; max-width: 420px; width: 100%; box-sizing: border-box; animation: modalIn 0.2s ease-out;}
 #repost-modal.closing .repost-card { animation: modalOut 0.15s ease-out forwards;}
 .repost-text { font-size: 1rem; line-height: 1.7; font-weight: 600;}
@@ -501,7 +503,7 @@ flex-shrink: 0;
 .mosaic-btn-row { display: flex; gap: 10px;}
 .mosaic-btn-row button { flex: 1; padding: 12px; border: none; border-radius: var(--radius-m); font-size: 1rem; cursor: pointer;}
 .mosaic-sub-btn { background: rgba(255,255,255,0.16); color: #fff;}
-.mosaic-ok-btn { background: var(--accent-color); color: #fff; font-weight: bold;}
+.mosaic-ok-btn { background: var(--accent-color); color: #fff; font-weight: bold; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;}
 .chat-img { max-width: 100%; max-height: 200px; border-radius: 8px; margin-top: 6px; cursor: pointer; user-select: none; -webkit-user-drag: none; display: block;}
 .chat-img-poster-thumb { width: auto; height: 200px; max-width: 100%; border-radius: 8px; margin-top: 6px; image-rendering: pixelated; border: 1px dashed #94a3b8; opacity: 0.85; display: block; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none;}
 .expired-img-note { font-size: 0.75rem; color: #f87171; font-style: italic; margin-top: 4px;}
@@ -591,6 +593,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <button type="button" id="mosaic-close" onclick="closeMosaicEditor()">✕</button>
 <div id="mosaic-stage">
 <canvas id="mosaic-canvas"></canvas>
+<button type="button" id="repost-dot" onclick="toggleRepostDot(event)" aria-label="dot"></button>
 </div>
 <div id="mosaic-controls">
 <div class="mosaic-mode-row"><button type="button" class="mosaic-mode-btn active" id="mosaic-mode-mosaic" onclick="setMosaicEffect('mosaic')">モザイク</button><button type="button" class="mosaic-mode-btn" id="mosaic-mode-blur" onclick="setMosaicEffect('blur')">ガウスぼかし</button></div>
@@ -640,7 +643,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <button type="button" class="home-btn" onclick="goHome()" aria-label="トップへ">🏠</button>
 <span class="room-name" id="header-room-name">SimpleChatee</span>
 </div>
-<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.52</span>
+<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.53</span>
 </div>
 <div class="header-disclaimer" id="header-disclaimer" style="display:none;">🌀その場でモザイク投稿&amp;画像は時間で完全削除<br>🔒E2E暗号化で管理者も内容閲覧不可</div>
 </div>
@@ -657,7 +660,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <div id="qr-code" onclick="qrDoubleTap()"></div>
 <div id="qr-specs" style="display:none;" onclick="qrDoubleTap()">
 <div class="qr-specs-title">裏仕様</div>
-・Ctrl+投稿：5秒後エラー→その5秒後再投稿（設定はモーダルで選択）<br>
+・編集画面左下の丸ON+投稿：5秒後エラー→その5秒後再投稿（設定はモーダルで選択）<br>
 ・Alt+投稿：切り替え先画像を裏で先読み<br>
 ・Alt+クリック（円モザイク）：ON/OFF切替（全員同期）<br>
 ・Alt+クリック（通常・四角のみ）：即粗サムネ化<br>
@@ -1955,6 +1958,20 @@ const m = document.getElementById('repost-modal');
 if (m) m.style.display = 'none';
 confirmMosaicPost(null, choice);
 }
+/* Ver.2.3.53: 隠しスイッチ (編集画面左下の小さい丸)。ONで投稿すると
+   再投稿モーダル。Ctrl+投稿と長押しは廃止し、これに統一 (ユーザーの決定) */
+let repostDotOn = false;
+function toggleRepostDot(event) {
+if (event) { event.preventDefault(); event.stopPropagation(); }
+repostDotOn = !repostDotOn;
+const dot = document.getElementById('repost-dot');
+if (dot) dot.classList.toggle('on', repostDotOn);
+}
+function resetRepostDot() {
+repostDotOn = false;
+const dot = document.getElementById('repost-dot');
+if (dot) dot.classList.remove('on');
+}
 function openImageHelp() { const m = document.getElementById('img-help-modal'); m.classList.remove('closing'); m.style.display = 'flex'; }
 function closeImageHelp() {
 const m = document.getElementById('img-help-modal');
@@ -2128,6 +2145,7 @@ mosaicFile = null;
 mosaicImg = null;
 mosaicRegions = [];
 mosaicSelected = -1;
+resetRepostDot();
 }
 /* Ver.2.3.31: 強さは丸/四角で別バー。段階表は弱側を細かくし、最弱 (0) はモザイクなし、
    最強でも従来の中央あたりの粗さに抑える */
@@ -2360,10 +2378,10 @@ return out;
 let pendingPreloadAlt = false;
 async function confirmMosaicPost(event, repostChoice) {
 if (!mosaicFile || !currentKey) return;
-/* Ver.2.3.48: Ctrl+投稿は投稿前に再投稿設定モーダル (投稿者にだけ表示)。
-   Shift投稿は廃止。0秒指定と領域なしではモーダルを出さない (ユーザーの決定)。
-   Ver.2.3.49: Alt+投稿は切り替え先画像を裏で先読み (Ctrlと同時押しは両方発動) */
-if (event && event.ctrlKey && !repostChoice && mosaicRegions.length && currentImageDisplaySeconds > 0) { pendingPreloadAlt = !!event.altKey; openRepostModal(); return; }
+/* Ver.2.3.53: 隠しスイッチONで投稿すると再投稿設定モーダル (投稿者にだけ表示)。
+   0秒指定と領域なしではモーダルを出さない (ユーザーの決定)。
+   Ver.2.3.49: Alt+投稿は切り替え先画像を裏で先読み (同時押しは両方発動) */
+if (repostDotOn && !repostChoice && mosaicRegions.length && currentImageDisplaySeconds > 0) { pendingPreloadAlt = !!(event && event.altKey); openRepostModal(); return; }
 const repostMode = repostChoice || null;
 const preloadAlt = repostChoice? pendingPreloadAlt: !!(event && event.altKey);
 pendingPreloadAlt = false;
