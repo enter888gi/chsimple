@@ -656,7 +656,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <button type="button" class="home-btn" onclick="goHome()" aria-label="トップへ">🏠</button>
 <span class="room-name" id="header-room-name">SimpleChatee</span>
 </div>
-<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.56</span>
+<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.57</span>
 </div>
 <div class="header-disclaimer" id="header-disclaimer" style="display:none;">🌀その場でモザイク投稿&amp;画像は時間で完全削除<br>🔒E2E暗号化で管理者も内容閲覧不可</div>
 </div>
@@ -3059,7 +3059,7 @@ logEvent('connect', { socket: shortId(socket.id), transport: (socket.conn && soc
 if (socket.conn) socket.conn.on('upgrade', (transport) => { logEvent('transport_upgrade', { socket: shortId(socket.id), transport: transport.name }); });
 socket.on('client_log', (data) => {
 try {
-const allowed = ['connect', 'disconnect', 'connect_error', 'reconnect_attempt', 'reconnect', 'visibility_hidden', 'visibility_visible', 'pagehide', 'pageshow', 'pull_refresh', 'image_open_new_tab', 'saved_room_pruned'];
+const allowed = ['connect', 'disconnect', 'connect_error', 'reconnect_attempt', 'reconnect', 'visibility_hidden', 'visibility_visible', 'pagehide', 'pageshow', 'pull_refresh', 'image_open_new_tab', 'saved_room_pruned', 'watchdog_timeout'];
 const ev = data && allowed.includes(data.event)? data.event: null;
 if (!ev) return;
 logEvent('client_' + ev, { socket: shortId(socket.id), room: (data && data.roomId) || socket.data.roomId || '-', sid: shortId(socket.data.sessionId), detail: String((data && data.detail) || '').substring(0, 100) });
