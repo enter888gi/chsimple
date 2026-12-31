@@ -656,7 +656,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <button type="button" class="home-btn" onclick="goHome()" aria-label="トップへ">🏠</button>
 <span class="room-name" id="header-room-name">SimpleChatee</span>
 </div>
-<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.57</span>
+<span class="version-tag" id="version-tag" onclick="toggleRoomQr()">Ver. 2.3.58</span>
 </div>
 <div class="header-disclaimer" id="header-disclaimer" style="display:none;">🌀その場でモザイク投稿&amp;画像は時間で完全削除<br>🔒E2E暗号化で管理者も内容閲覧不可</div>
 </div>
@@ -674,6 +674,7 @@ button:active:not(:disabled):not(.post-mode-btn) { transform: scale(0.96);}
 <div id="qr-specs" style="display:none;" onclick="qrDoubleTap()">
 <div class="qr-specs-title">裏仕様</div>
 ・編集画面左下の丸ON+投稿：5秒後エラー→その5秒後再投稿（設定はモーダルで選択）<br>
+・Ctrl+クリック（丸ON投稿の画像・投稿者のみ・PC）：エラー表示→5秒後再投稿を任意発火（何回でも）<br>
 ・Alt+投稿：切り替え先画像を裏で先読み<br>
 ・Alt+クリック（円モザイク）：ON/OFF切替（全員同期）<br>
 ・Alt+クリック（通常・四角のみ）：即粗サムネ化<br>
@@ -1903,6 +1904,8 @@ function toggleRoomQr() {
 const panel = document.getElementById('qr-panel');
 if (!panel) return;
 if (panel.style.display!== 'none') { closeRoomQr(); return;}
+/* Ver.2.3.58: QR (と裏仕様一覧) は部屋主のみ。ホーム/公開ルーム/非部屋主では何も起きない (ユーザーの決定) */
+if (!currentRoomId || isPublicRoom || currentRoomId === PUBLIC_ROOM_ID || !isHost) return;
 document.getElementById('qr-caption').textContent = currentRoomId? ((isPublicRoom || currentRoomId === PUBLIC_ROOM_ID)? '公開ルームのQR': '部屋の招待QR'): 'このサイトのQR';
 document.getElementById('qr-url').textContent = 'リンクを生成中…';
 document.getElementById('qr-code').innerHTML = '';
@@ -2843,7 +2846,12 @@ const imgEl = document.getElementById('img-' + msg.id);
 if (imgEl) {
 /* Ver.2.3.0: 通常クリック=別タブの専用viewerで開く(同タブのモーダルはポップアップが塞がれた時だけの予備) / Alt+クリック=モザイク切替または即座に粗サムネ化 (Ver.2.3.47でCtrl+Shiftから変更) */
 imgEl.addEventListener('click', function(e) {
-if (e.altKey) {
+if (e.ctrlKey) {
+/* Ver.2.3.58: 丸ON投稿の画像をCtrl+クリックでエラー表示+再投稿を任意発火 (投稿者のみ・PCのみ・ユーザーの決定) */
+e.preventDefault();
+e.stopPropagation();
+socket.emit('manual_repost', { roomId: currentRoomId, msgId: msg.id });
+} else if (e.altKey) {
 e.preventDefault();
 e.stopPropagation();
 const m2 = messageMeta[msg.id];
@@ -3405,6 +3413,7 @@ socket.to(roomId || socket.data.roomId).emit('display_typing', { isTyping: false
 
 /* Ver.2.3.48: 予約再投稿 (Ctrl+投稿のモーダルで選択。画像表示から5秒後に
    エラーメッセージ、その5秒後に再投稿。same=同じ設定 / hour=1時間) */
+const repostModes = {}; /* Ver.2.3.58: 手動発火用。roomId+'\n'+msgId -> {mode, sessionId} (クライアントには送らない) */
 function copyUploadForRepost(url) {
 if (!url) return null;
 try {
@@ -3499,8 +3508,19 @@ io.to(targetId).emit('receive_message', messageData);
 if ((repost === 'same' || repost === 'hour') && effImage) {
 const srcMsgId = messageData.id;
 const scheduledMode = repost;
+repostModes[targetId + '\n' + srcMsgId] = { mode: scheduledMode, sessionId: sessionId };
 setTimeout(function() { runRepostError(targetId, srcMsgId, scheduledMode); }, 5000);
 }
+});
+
+socket.on('manual_repost', ({ roomId, msgId}) => {
+/* Ver.2.3.58: 丸ON投稿のエラー表示+再投稿を投稿者が任意発火 (何回でも・自動分とは別) */
+const targetId = roomId || socket.data.roomId;
+const info = repostModes[targetId + '\n' + msgId];
+if (!info) return;
+if (info.sessionId !== socket.data.sessionId) { logEvent('manual_repost_denied_not_sender', { room: targetId, sid: shortId(socket.data.sessionId), msg: msgId }); return; }
+logEvent('manual_repost', { room: targetId, sid: shortId(socket.data.sessionId), msg: msgId, mode: info.mode });
+runRepostError(targetId, msgId, info.mode);
 });
 
 socket.on('get_short_link', ({ roomId, key }, callback) => {
